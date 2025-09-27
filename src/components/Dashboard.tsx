@@ -10,29 +10,43 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { InitialSetup } from './InitialSetup';
 import { AddExpense } from './AddExpense';
 import { ExpenseList } from './ExpenseList';
-import { Expense } from '@/types';
+import { RoomBalanceSummary } from './RoomBalanceSummary';
+import { Expense, Profile } from '@/types';
 
 export function Dashboard() {
   const { profile, loading, signOut, session } = useAuth();
   const router = useRouter();
   const [isSetupModalOpen, setIsSetupModalOpen] = useState(false);
   const [expenses, setExpenses] = useState<Expense[]>([]);
-  const [isFetchingExpenses, setIsFetchingExpenses] = useState(true);
+  const [allProfiles, setAllProfiles] = useState<Profile[]>([]);
+  const [isFetchingData, setIsFetchingData] = useState(true);
 
-  const fetchExpenses = useCallback(async () => {
+  const fetchData = useCallback(async () => {
     if (!session?.user) return;
-    setIsFetchingExpenses(true);
-    const { data, error } = await supabase
+    setIsFetchingData(true);
+
+    const expensesPromise = supabase
       .from('expenses')
       .select('*, profiles(username)')
       .order('created_at', { ascending: false });
 
-    if (error) {
-      console.error('Error fetching expenses:', error);
+    const profilesPromise = supabase.from('profiles').select('*');
+
+    const [expensesResult, profilesResult] = await Promise.all([expensesPromise, profilesPromise]);
+
+    if (expensesResult.error) {
+      console.error('Error fetching expenses:', expensesResult.error);
     } else {
-      setExpenses(data as Expense[] || []);
+      setExpenses((expensesResult.data as Expense[]) || []);
     }
-    setIsFetchingExpenses(false);
+
+    if (profilesResult.error) {
+      console.error('Error fetching profiles:', profilesResult.error);
+    } else {
+      setAllProfiles((profilesResult.data as Profile[]) || []);
+    }
+
+    setIsFetchingData(false);
   }, [session]);
 
   useEffect(() => {
@@ -40,9 +54,9 @@ export function Dashboard() {
       router.push('/login');
     }
     if (session) {
-      fetchExpenses();
+      fetchData();
     }
-  }, [session, loading, router, fetchExpenses]);
+  }, [session, loading, router, fetchData]);
 
   useEffect(() => {
     if (profile && (!profile.total_income || !profile.username)) {
@@ -58,8 +72,6 @@ export function Dashboard() {
           <Skeleton className="h-32" />
           <Skeleton className="h-32" />
           <Skeleton className="h-32" />
-          <Skeleton className="h-32" />
-          <Skeleton className="h-32" />
         </div>
       </div>
     );
@@ -68,18 +80,19 @@ export function Dashboard() {
   const personalExpenses = expenses.filter(e => e.type === 'personal' && e.user_id === session.user.id);
   const roomExpenses = expenses.filter(e => e.type === 'room');
 
-  const totalSpent = personalExpenses.reduce((sum, e) => sum + e.amount, 0);
-  const roomSpent = roomExpenses.reduce((sum, e) => sum + e.amount, 0);
+  const totalPersonalSpent = personalExpenses.reduce((sum, e) => sum + e.amount, 0);
+  const remainingPersonalBalance = (profile?.total_income ?? 0) - totalPersonalSpent;
 
-  const remainingBalance = (profile?.total_income ?? 0) - totalSpent;
-  const remainingRoomFunds = (profile?.room_funds ?? 0) - roomSpent;
+  const totalRoomFunds = allProfiles.reduce((sum, p) => sum + (p.room_funds ?? 0), 0);
+  const totalRoomSpent = roomExpenses.reduce((sum, e) => sum + e.amount, 0);
+  const remainingRoomFunds = totalRoomFunds - totalRoomSpent;
 
   return (
     <div className="flex flex-col min-h-screen">
       <header className="flex justify-between items-center p-4 border-b">
         <h1 className="text-xl font-bold">Welcome, {profile?.username || 'User'}!</h1>
         <div className="flex items-center gap-4">
-          <AddExpense onExpenseAdded={fetchExpenses} />
+          <AddExpense onExpenseAdded={fetchData} />
           <Button onClick={signOut} variant="outline">Sign Out</Button>
         </div>
       </header>
@@ -87,61 +100,40 @@ export function Dashboard() {
         <InitialSetup open={isSetupModalOpen} onOpenChange={setIsSetupModalOpen} />
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 mb-8">
           <Card>
-            <CardHeader>
-              <CardTitle>Total Income</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-2xl font-bold">${profile?.total_income?.toLocaleString() ?? '0'}</p>
-            </CardContent>
+            <CardHeader><CardTitle>My Total Income</CardTitle></CardHeader>
+            <CardContent><p className="text-2xl font-bold">${profile?.total_income?.toLocaleString() ?? '0'}</p></CardContent>
           </Card>
           <Card>
-            <CardHeader>
-              <CardTitle>Total Spent</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-2xl font-bold text-red-500">${totalSpent.toLocaleString()}</p>
-            </CardContent>
+            <CardHeader><CardTitle>My Personal Spent</CardTitle></CardHeader>
+            <CardContent><p className="text-2xl font-bold text-red-500">${totalPersonalSpent.toLocaleString()}</p></CardContent>
           </Card>
           <Card>
-            <CardHeader>
-              <CardTitle>Remaining Balance</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-2xl font-bold text-green-500">${remainingBalance.toLocaleString()}</p>
-            </CardContent>
+            <CardHeader><CardTitle>My Remaining Balance</CardTitle></CardHeader>
+            <CardContent><p className="text-2xl font-bold text-green-500">${remainingPersonalBalance.toLocaleString()}</p></CardContent>
           </Card>
           <Card>
-            <CardHeader>
-              <CardTitle>Room Funds</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-2xl font-bold">${profile?.room_funds?.toLocaleString() ?? '0'}</p>
-            </CardContent>
+            <CardHeader><CardTitle>Total Room Funds</CardTitle></CardHeader>
+            <CardContent><p className="text-2xl font-bold">${totalRoomFunds.toLocaleString()}</p></CardContent>
           </Card>
           <Card>
-            <CardHeader>
-              <CardTitle>Room Expense Spent</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-2xl font-bold text-red-500">${roomSpent.toLocaleString()}</p>
-            </CardContent>
+            <CardHeader><CardTitle>Total Room Spent</CardTitle></CardHeader>
+            <CardContent><p className="text-2xl font-bold text-red-500">${totalRoomSpent.toLocaleString()}</p></CardContent>
           </Card>
           <Card>
-            <CardHeader>
-              <CardTitle>Remaining Room Funds</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-2xl font-bold text-green-500">${remainingRoomFunds.toLocaleString()}</p>
-            </CardContent>
+            <CardHeader><CardTitle>Remaining Room Funds</CardTitle></CardHeader>
+            <CardContent><p className="text-2xl font-bold text-green-500">${remainingRoomFunds.toLocaleString()}</p></CardContent>
           </Card>
         </div>
         
         <div className="grid gap-8 md:grid-cols-2">
-          {isFetchingExpenses ? <Skeleton className="h-64" /> : <ExpenseList expenses={personalExpenses} title="My Personal Expenses" currentUserId={session.user.id} onExpensesChanged={fetchExpenses} />}
-          {isFetchingExpenses ? <Skeleton className="h-64" /> : <ExpenseList expenses={roomExpenses} title="Shared Room Expenses" currentUserId={session.user.id} onExpensesChanged={fetchExpenses} />}
+          {isFetchingData ? <Skeleton className="h-64" /> : <ExpenseList expenses={personalExpenses} title="My Personal Expenses" currentUserId={session.user.id} onExpensesChanged={fetchData} />}
+          {isFetchingData ? <Skeleton className="h-64" /> : <ExpenseList expenses={roomExpenses} title="Shared Room Expenses" currentUserId={session.user.id} onExpensesChanged={fetchData} />}
+        </div>
+
+        <div className="mt-8">
+          {isFetchingData ? <Skeleton className="h-80" /> : <RoomBalanceSummary profiles={allProfiles} roomExpenses={roomExpenses} />}
         </div>
         
-        {/* Notice Board will go here in a future step */}
       </main>
     </div>
   );
