@@ -16,3 +16,15 @@ export interface Expense {
   created_at: string;
   profiles?: { username: string | null }; // Optional profile for joined queries
 }
+
+export interface Debt {
+  id: string;
+  user_id: string;
+  lender_id: string | null;
+  lender_name: string | null;
+  amount: number;
+  status: 'active' | 'paid';
+  created_at: string;
+  lender_profile?: { username: string | null }; // For debts from room members
+  borrower_profile?: { username: string | null }; // For debts owed to you
+}

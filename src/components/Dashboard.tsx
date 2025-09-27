@@ -11,13 +11,16 @@ import { InitialSetup } from './InitialSetup';
 import { AddExpense } from './AddExpense';
 import { ExpenseList } from './ExpenseList';
 import { RoomBalanceSummary } from './RoomBalanceSummary';
-import { Expense, Profile } from '@/types';
+import { AddDebt } from './AddDebt';
+import { DebtList } from './DebtList';
+import { Expense, Profile, Debt } from '@/types';
 
 export function Dashboard() {
   const { profile, loading, signOut, session } = useAuth();
   const router = useRouter();
   const [isSetupModalOpen, setIsSetupModalOpen] = useState(false);
   const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [debts, setDebts] = useState<Debt[]>([]);
   const [allProfiles, setAllProfiles] = useState<Profile[]>([]);
   const [isFetchingData, setIsFetchingData] = useState(true);
 
@@ -31,20 +34,22 @@ export function Dashboard() {
       .order('created_at', { ascending: false });
 
     const profilesPromise = supabase.from('profiles').select('*');
+    
+    const debtsPromise = supabase
+      .from('debts')
+      .select('*, lender_profile:profiles!debts_lender_id_fkey(username)')
+      .eq('user_id', session.user.id);
 
-    const [expensesResult, profilesResult] = await Promise.all([expensesPromise, profilesPromise]);
+    const [expensesResult, profilesResult, debtsResult] = await Promise.all([expensesPromise, profilesPromise, debtsPromise]);
 
-    if (expensesResult.error) {
-      console.error('Error fetching expenses:', expensesResult.error);
-    } else {
-      setExpenses((expensesResult.data as Expense[]) || []);
-    }
+    if (expensesResult.error) console.error('Error fetching expenses:', expensesResult.error);
+    else setExpenses((expensesResult.data as Expense[]) || []);
 
-    if (profilesResult.error) {
-      console.error('Error fetching profiles:', profilesResult.error);
-    } else {
-      setAllProfiles((profilesResult.data as Profile[]) || []);
-    }
+    if (profilesResult.error) console.error('Error fetching profiles:', profilesResult.error);
+    else setAllProfiles((profilesResult.data as Profile[]) || []);
+
+    if (debtsResult.error) console.error('Error fetching debts:', debtsResult.error);
+    else setDebts((debtsResult.data as Debt[]) || []);
 
     setIsFetchingData(false);
   }, [session]);
@@ -64,6 +69,25 @@ export function Dashboard() {
     }
   }, [profile]);
 
+  useEffect(() => {
+    if (!session) return;
+
+    const channel = supabase.channel('public:debts')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'debts' }, payload => {
+        console.log('Debt change received!', payload);
+        fetchData();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'expenses' }, payload => {
+        console.log('Expense change received!', payload);
+        fetchData();
+      })
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [session, fetchData]);
+
   if (loading || !session) {
     return (
       <div className="p-8">
@@ -79,6 +103,7 @@ export function Dashboard() {
 
   const personalExpenses = expenses.filter(e => e.type === 'personal' && e.user_id === session.user.id);
   const roomExpenses = expenses.filter(e => e.type === 'room');
+  const myDebts = debts.filter(d => d.user_id === session.user.id);
 
   const totalPersonalSpent = personalExpenses.reduce((sum, e) => sum + e.amount, 0);
   const remainingPersonalBalance = (profile?.total_income ?? 0) - totalPersonalSpent;
@@ -93,41 +118,29 @@ export function Dashboard() {
         <h1 className="text-xl font-bold">Welcome, {profile?.username || 'User'}!</h1>
         <div className="flex items-center gap-4">
           <AddExpense onExpenseAdded={fetchData} />
+          <AddDebt profiles={allProfiles} />
           <Button onClick={signOut} variant="outline">Sign Out</Button>
         </div>
       </header>
       <main className="flex-grow p-4 md:p-8">
         <InitialSetup open={isSetupModalOpen} onOpenChange={setIsSetupModalOpen} />
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 mb-8">
-          <Card>
-            <CardHeader><CardTitle>My Total Income</CardTitle></CardHeader>
-            <CardContent><p className="text-2xl font-bold">${profile?.total_income?.toLocaleString() ?? '0'}</p></CardContent>
-          </Card>
-          <Card>
-            <CardHeader><CardTitle>My Personal Spent</CardTitle></CardHeader>
-            <CardContent><p className="text-2xl font-bold text-red-500">${totalPersonalSpent.toLocaleString()}</p></CardContent>
-          </Card>
-          <Card>
-            <CardHeader><CardTitle>My Remaining Balance</CardTitle></CardHeader>
-            <CardContent><p className="text-2xl font-bold text-green-500">${remainingPersonalBalance.toLocaleString()}</p></CardContent>
-          </Card>
-          <Card>
-            <CardHeader><CardTitle>Total Room Funds</CardTitle></CardHeader>
-            <CardContent><p className="text-2xl font-bold">${totalRoomFunds.toLocaleString()}</p></CardContent>
-          </Card>
-          <Card>
-            <CardHeader><CardTitle>Total Room Spent</CardTitle></CardHeader>
-            <CardContent><p className="text-2xl font-bold text-red-500">${totalRoomSpent.toLocaleString()}</p></CardContent>
-          </Card>
-          <Card>
-            <CardHeader><CardTitle>Remaining Room Funds</CardTitle></CardHeader>
-            <CardContent><p className="text-2xl font-bold text-green-500">${remainingRoomFunds.toLocaleString()}</p></CardContent>
-          </Card>
+          <Card><CardHeader><CardTitle>My Total Income</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold">${profile?.total_income?.toLocaleString() ?? '0'}</p></CardContent></Card>
+          <Card><CardHeader><CardTitle>My Personal Spent</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold text-red-500">${totalPersonalSpent.toLocaleString()}</p></CardContent></Card>
+          <Card><CardHeader><CardTitle>My Remaining Balance</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold text-green-500">${remainingPersonalBalance.toLocaleString()}</p></CardContent></Card>
+          <Card><CardHeader><CardTitle>Total Room Funds</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold">${totalRoomFunds.toLocaleString()}</p></CardContent></Card>
+          <Card><CardHeader><CardTitle>Total Room Spent</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold text-red-500">${totalRoomSpent.toLocaleString()}</p></CardContent></Card>
+          <Card><CardHeader><CardTitle>Remaining Room Funds</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold text-green-500">${remainingRoomFunds.toLocaleString()}</p></CardContent></Card>
         </div>
         
-        <div className="grid gap-8 md:grid-cols-2">
-          {isFetchingData ? <Skeleton className="h-64" /> : <ExpenseList expenses={personalExpenses} title="My Personal Expenses" currentUserId={session.user.id} onExpensesChanged={fetchData} />}
-          {isFetchingData ? <Skeleton className="h-64" /> : <ExpenseList expenses={roomExpenses} title="Shared Room Expenses" currentUserId={session.user.id} onExpensesChanged={fetchData} />}
+        <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+          <div className="lg:col-span-2 grid gap-8">
+            {isFetchingData ? <Skeleton className="h-64" /> : <ExpenseList expenses={personalExpenses} title="My Personal Expenses" currentUserId={session.user.id} onExpensesChanged={fetchData} />}
+            {isFetchingData ? <Skeleton className="h-64" /> : <ExpenseList expenses={roomExpenses} title="Shared Room Expenses" currentUserId={session.user.id} onExpensesChanged={fetchData} />}
+          </div>
+          <div>
+            {isFetchingData ? <Skeleton className="h-64" /> : <DebtList debts={myDebts} title="My Debts" currentUserId={session.user.id} />}
+          </div>
         </div>
 
         <div className="mt-8">
