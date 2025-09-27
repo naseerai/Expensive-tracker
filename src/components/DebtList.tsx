@@ -1,7 +1,7 @@
 "use client";
 
 import { toast } from "sonner";
-import { Trash2, Pencil } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,15 +18,15 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Debt } from "@/types";
 import { supabase } from "@/integrations/supabase/client";
-// We will create EditDebt component later if needed, for now focusing on core functionality.
 
 interface DebtListProps {
   debts: Debt[];
   title: string;
   currentUserId: string;
+  perspective: 'borrower' | 'lender';
 }
 
-export function DebtList({ debts, title, currentUserId }: DebtListProps) {
+export function DebtList({ debts, title, currentUserId, perspective }: DebtListProps) {
   const handleDelete = async (debtId: string) => {
     const { error } = await supabase.from("debts").delete().eq("id", debtId);
     if (error) {
@@ -60,7 +60,9 @@ export function DebtList({ debts, title, currentUserId }: DebtListProps) {
               <li key={debt.id} className="flex justify-between items-center">
                 <div>
                   <p className="font-medium">
-                    {debt.lender_name || debt.lender_profile?.username || 'Unknown Lender'}
+                    {perspective === 'borrower' 
+                      ? debt.lender_name || debt.lender_profile?.username || 'Unknown Lender'
+                      : debt.borrower_profile?.username || 'Unknown Borrower'}
                   </p>
                   <p className="text-sm text-muted-foreground">
                     {new Date(debt.created_at).toLocaleDateString()}

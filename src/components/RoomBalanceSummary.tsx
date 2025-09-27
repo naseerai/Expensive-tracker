@@ -15,34 +15,48 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Profile, Expense } from "@/types";
+import { Profile, Expense, Debt } from "@/types";
 
 interface RoomBalanceSummaryProps {
   profiles: Profile[];
   roomExpenses: Expense[];
+  interMemberDebts: Debt[];
 }
 
-export function RoomBalanceSummary({ profiles, roomExpenses }: RoomBalanceSummaryProps) {
+export function RoomBalanceSummary({ profiles, roomExpenses, interMemberDebts }: RoomBalanceSummaryProps) {
   const memberData = profiles.map((profile) => {
     const contribution = profile.room_funds ?? 0;
+    
     const spent = roomExpenses
       .filter((expense) => expense.user_id === profile.id)
       .reduce((sum, expense) => sum + expense.amount, 0);
-    const netBalance = contribution - spent;
+
+    const borrowed = interMemberDebts
+      .filter((debt) => debt.user_id === profile.id && debt.status === 'active')
+      .reduce((sum, debt) => sum + debt.amount, 0);
+
+    const loaned = interMemberDebts
+      .filter((debt) => debt.lender_id === profile.id && debt.status === 'active')
+      .reduce((sum, debt) => sum + debt.amount, 0);
+
+    const netBalance = (contribution + loaned) - (spent + borrowed);
+
     return {
       username: profile.username || "Unnamed User",
       contribution,
       spent,
+      borrowed,
+      loaned,
       netBalance,
     };
   });
 
   return (
-    <Card className="md:col-span-2">
+    <Card className="md:col-span-2 lg:col-span-3">
       <CardHeader>
         <CardTitle>Room Balance Breakdown</CardTitle>
         <CardDescription>
-          Summary of contributions, expenses, and net balance for each member.
+          A complete summary of each member's financial standing in the room.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -52,7 +66,9 @@ export function RoomBalanceSummary({ profiles, roomExpenses }: RoomBalanceSummar
               <TableHead>Member</TableHead>
               <TableHead className="text-right">Contributed</TableHead>
               <TableHead className="text-right">Spent</TableHead>
-              <TableHead className="text-right">Net Balance</TableHead>
+              <TableHead className="text-right">Loaned Out</TableHead>
+              <TableHead className="text-right">Borrowed</TableHead>
+              <TableHead className="text-right font-bold">Net Balance</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -60,10 +76,16 @@ export function RoomBalanceSummary({ profiles, roomExpenses }: RoomBalanceSummar
               <TableRow key={member.username}>
                 <TableCell className="font-medium">{member.username}</TableCell>
                 <TableCell className="text-right text-green-600">
-                  ${member.contribution.toLocaleString()}
+                  +${member.contribution.toLocaleString()}
                 </TableCell>
                 <TableCell className="text-right text-red-600">
-                  ${member.spent.toLocaleString()}
+                  -${member.spent.toLocaleString()}
+                </TableCell>
+                <TableCell className="text-right text-green-600">
+                  +${member.loaned.toLocaleString()}
+                </TableCell>
+                <TableCell className="text-right text-red-600">
+                  -${member.borrowed.toLocaleString()}
                 </TableCell>
                 <TableCell
                   className={`text-right font-bold ${
@@ -77,7 +99,7 @@ export function RoomBalanceSummary({ profiles, roomExpenses }: RoomBalanceSummar
           </TableBody>
         </Table>
         <p className="text-xs text-muted-foreground mt-4">
-          A positive Net Balance means the room owes the member money. A negative balance means the member owes the room.
+          Net Balance = (Contributed + Loaned Out) - (Spent + Borrowed). A positive balance means the room owes the member money. A negative balance means the member owes the room.
         </p>
       </CardContent>
     </Card>
