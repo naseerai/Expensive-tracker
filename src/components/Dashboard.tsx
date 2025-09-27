@@ -38,18 +38,31 @@ export function Dashboard() {
     
     const debtsPromise = supabase
       .from('debts')
-      .select('*, lender_profile:profiles!lender_id(username), borrower_profile:profiles!user_id(username)');
+      .select('*, lender_profile:profiles!lender_id(username)');
 
     const [expensesResult, profilesResult, debtsResult] = await Promise.all([expensesPromise, profilesPromise, debtsPromise]);
 
     if (expensesResult.error) console.error('Error fetching expenses:', expensesResult.error);
     else setExpenses((expensesResult.data as Expense[]) || []);
 
-    if (profilesResult.error) console.error('Error fetching profiles:', profilesResult.error);
-    else setAllProfiles((profilesResult.data as Profile[]) || []);
+    const profiles = (profilesResult.data as Profile[]) || [];
+    setAllProfiles(profiles);
 
-    if (debtsResult.error) console.error('Error fetching debts:', debtsResult.error);
-    else setDebts((debtsResult.data as Debt[]) || []);
+    if (debtsResult.error) {
+      console.error('Error fetching debts:', debtsResult.error);
+      setDebts([]);
+    } else {
+      const debtsData = (debtsResult.data as Debt[]) || [];
+      const profilesById = new Map(profiles.map(p => [p.id, p]));
+      
+      const debtsWithBorrower: Debt[] = debtsData.map(debt => ({
+        ...debt,
+        borrower_profile: {
+          username: profilesById.get(debt.user_id)?.username || 'Unknown'
+        }
+      }));
+      setDebts(debtsWithBorrower);
+    }
 
     setIsFetchingData(false);
   }, [session]);

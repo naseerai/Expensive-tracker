@@ -40,7 +40,7 @@ const debtSchema = z.object({
   lender_type: z.enum(["member", "other"]),
   lender_id: z.string().optional(),
   lender_name: z.string().optional(),
-  amount: z.coerce.number().positive("Amount must be a positive number."),
+  amount: z.coerce.number().min(0.01, "Amount must be a positive number."),
 }).refine(data => {
     if (data.lender_type === 'member') return !!data.lender_id;
     if (data.lender_type === 'other') return !!data.lender_name && data.lender_name.length > 0;
@@ -64,6 +64,9 @@ export function AddDebt({ profiles }: AddDebtProps) {
     resolver: zodResolver(debtSchema),
     defaultValues: {
       lender_type: "member",
+      amount: 0,
+      lender_id: "",
+      lender_name: "",
     },
   });
 

@@ -37,7 +37,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 const expenseSchema = z.object({
   description: z.string().min(1, "Description is required."),
-  amount: z.coerce.number().positive("Amount must be a positive number."),
+  amount: z.coerce.number().min(0.01, "Amount must be a positive number."),
   type: z.enum(["personal", "room"]),
 });
 
