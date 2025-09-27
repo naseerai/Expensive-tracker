@@ -7,6 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { InitialSetup } from './InitialSetup';
 import { AddExpense } from './AddExpense';
 import { ExpenseList } from './ExpenseList';
@@ -37,7 +38,7 @@ export function Dashboard() {
     
     const debtsPromise = supabase
       .from('debts')
-      .select('*, lender_profile:profiles!debts_lender_id_fkey(username), borrower_profile:profiles!public_debts_user_id_fkey(username)');
+      .select('*, lender_profile:profiles!lender_id(username), borrower_profile:profiles!user_id(username)');
 
     const [expensesResult, profilesResult, debtsResult] = await Promise.all([expensesPromise, profilesPromise, debtsPromise]);
 
@@ -118,30 +119,36 @@ export function Dashboard() {
       </header>
       <main className="flex-grow p-4 md:p-8">
         <InitialSetup open={isSetupModalOpen} onOpenChange={setIsSetupModalOpen} />
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 mb-8">
-          <Card><CardHeader><CardTitle>My Total Income</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold">${profile.total_income?.toLocaleString() ?? '0'}</p></CardContent></Card>
-          <Card><CardHeader><CardTitle>My Personal Spent</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold text-red-500">${totalPersonalSpent.toLocaleString()}</p></CardContent></Card>
-          <Card><CardHeader><CardTitle>My Remaining Balance</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold text-green-500">${remainingPersonalBalance.toLocaleString()}</p></CardContent></Card>
-          <Card><CardHeader><CardTitle>Total Room Funds</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold">${totalRoomFunds.toLocaleString()}</p></CardContent></Card>
-          <Card><CardHeader><CardTitle>Total Room Spent</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold text-red-500">${totalRoomSpent.toLocaleString()}</p></CardContent></Card>
-          <Card><CardHeader><CardTitle>Remaining Room Funds</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold text-green-500">${remainingRoomFunds.toLocaleString()}</p></CardContent></Card>
-        </div>
-        
-        <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3 mb-8">
-          <div className="lg:col-span-3 grid gap-8 md:grid-cols-2 lg:grid-cols-3">
-            {isFetchingData ? <Skeleton className="h-64" /> : <ExpenseList expenses={personalExpenses} title="My Personal Expenses" currentUserId={session.user.id} onExpensesChanged={fetchData} />}
-            {isFetchingData ? <Skeleton className="h-64" /> : <DebtList debts={myDebts} title="My Debts (What I Owe)" currentUserId={session.user.id} perspective="borrower" />}
-            {isFetchingData ? <Skeleton className="h-64" /> : <DebtList debts={debtsOwedToMe} title="Debts Owed to Me" currentUserId={session.user.id} perspective="lender" />}
-          </div>
-          <div className="lg:col-span-3">
-            {isFetchingData ? <Skeleton className="h-64" /> : <ExpenseList expenses={roomExpenses} title="Shared Room Expenses" currentUserId={session.user.id} onExpensesChanged={fetchData} />}
-          </div>
-        </div>
-
-        <div className="mt-8">
-          {isFetchingData ? <Skeleton className="h-80" /> : <RoomBalanceSummary profiles={allProfiles} roomExpenses={roomExpenses} interMemberDebts={interMemberDebts} />}
-        </div>
-        
+        <Tabs defaultValue="overview" className="space-y-4">
+          <TabsList>
+            <TabsTrigger value="overview">Overview</TabsTrigger>
+            <TabsTrigger value="personal">Personal Finances</TabsTrigger>
+            <TabsTrigger value="room">Room Finances</TabsTrigger>
+          </TabsList>
+          <TabsContent value="overview" className="space-y-4">
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              <Card><CardHeader><CardTitle>My Total Income</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold">${profile.total_income?.toLocaleString() ?? '0'}</p></CardContent></Card>
+              <Card><CardHeader><CardTitle>My Personal Spent</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold text-red-500">${totalPersonalSpent.toLocaleString()}</p></CardContent></Card>
+              <Card><CardHeader><CardTitle>My Remaining Balance</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold text-green-500">${remainingPersonalBalance.toLocaleString()}</p></CardContent></Card>
+              <Card><CardHeader><CardTitle>Total Room Funds</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold">${totalRoomFunds.toLocaleString()}</p></CardContent></Card>
+              <Card><CardHeader><CardTitle>Total Room Spent</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold text-red-500">${totalRoomSpent.toLocaleString()}</p></CardContent></Card>
+              <Card><CardHeader><CardTitle>Remaining Room Funds</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold text-green-500">${remainingRoomFunds.toLocaleString()}</p></CardContent></Card>
+            </div>
+          </TabsContent>
+          <TabsContent value="personal" className="space-y-4">
+            <div className="grid gap-8 md:grid-cols-2">
+              {isFetchingData ? <Skeleton className="h-64" /> : <ExpenseList expenses={personalExpenses} title="My Personal Expenses" currentUserId={session.user.id} onExpensesChanged={fetchData} />}
+              {isFetchingData ? <Skeleton className="h-64" /> : <DebtList debts={myDebts} title="My Debts (What I Owe)" currentUserId={session.user.id} perspective="borrower" />}
+            </div>
+          </TabsContent>
+          <TabsContent value="room" className="space-y-4">
+            {isFetchingData ? <Skeleton className="h-80" /> : <RoomBalanceSummary profiles={allProfiles} roomExpenses={roomExpenses} interMemberDebts={interMemberDebts} />}
+            <div className="grid gap-8 md:grid-cols-2">
+              {isFetchingData ? <Skeleton className="h-64" /> : <ExpenseList expenses={roomExpenses} title="Shared Room Expenses" currentUserId={session.user.id} onExpensesChanged={fetchData} />}
+              {isFetchingData ? <Skeleton className="h-64" /> : <DebtList debts={debtsOwedToMe} title="Debts Owed to Me" currentUserId={session.user.id} perspective="lender" />}
+            </div>
+          </TabsContent>
+        </Tabs>
       </main>
     </div>
   );
