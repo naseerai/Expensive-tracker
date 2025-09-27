@@ -14,4 +14,5 @@ export interface Expense {
   amount: number;
   type: 'personal' | 'room';
   created_at: string;
+  profiles?: { username: string | null }; // Optional profile for joined queries
 }

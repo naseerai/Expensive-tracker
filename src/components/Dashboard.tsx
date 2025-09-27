@@ -24,13 +24,13 @@ export function Dashboard() {
     setIsFetchingExpenses(true);
     const { data, error } = await supabase
       .from('expenses')
-      .select('*')
+      .select('*, profiles(username)')
       .order('created_at', { ascending: false });
 
     if (error) {
       console.error('Error fetching expenses:', error);
     } else {
-      setExpenses(data || []);
+      setExpenses(data as Expense[] || []);
     }
     setIsFetchingExpenses(false);
   }, [session]);
@@ -137,8 +137,8 @@ export function Dashboard() {
         </div>
         
         <div className="grid gap-8 md:grid-cols-2">
-          {isFetchingExpenses ? <Skeleton className="h-64" /> : <ExpenseList expenses={personalExpenses} title="My Personal Expenses" />}
-          {isFetchingExpenses ? <Skeleton className="h-64" /> : <ExpenseList expenses={roomExpenses} title="Shared Room Expenses" />}
+          {isFetchingExpenses ? <Skeleton className="h-64" /> : <ExpenseList expenses={personalExpenses} title="My Personal Expenses" currentUserId={session.user.id} onExpensesChanged={fetchExpenses} />}
+          {isFetchingExpenses ? <Skeleton className="h-64" /> : <ExpenseList expenses={roomExpenses} title="Shared Room Expenses" currentUserId={session.user.id} onExpensesChanged={fetchExpenses} />}
         </div>
         
         {/* Notice Board will go here in a future step */}
