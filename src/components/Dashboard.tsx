@@ -1,23 +1,48 @@
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { InitialSetup } from './InitialSetup';
+import { AddExpense } from './AddExpense';
+import { ExpenseList } from './ExpenseList';
+import { Expense } from '@/types';
 
 export function Dashboard() {
   const { profile, loading, signOut, session } = useAuth();
   const router = useRouter();
   const [isSetupModalOpen, setIsSetupModalOpen] = useState(false);
+  const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [isFetchingExpenses, setIsFetchingExpenses] = useState(true);
+
+  const fetchExpenses = useCallback(async () => {
+    if (!session?.user) return;
+    setIsFetchingExpenses(true);
+    const { data, error } = await supabase
+      .from('expenses')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      console.error('Error fetching expenses:', error);
+    } else {
+      setExpenses(data || []);
+    }
+    setIsFetchingExpenses(false);
+  }, [session]);
 
   useEffect(() => {
     if (!loading && !session) {
       router.push('/login');
     }
-  }, [session, loading, router]);
+    if (session) {
+      fetchExpenses();
+    }
+  }, [session, loading, router, fetchExpenses]);
 
   useEffect(() => {
     if (profile && (!profile.total_income || !profile.username)) {
@@ -40,18 +65,27 @@ export function Dashboard() {
     );
   }
 
-  const remainingBalance = (profile?.total_income ?? 0) - 0; // Placeholder for total spent
-  const remainingRoomFunds = (profile?.room_funds ?? 0) - 0; // Placeholder for room spent
+  const personalExpenses = expenses.filter(e => e.type === 'personal' && e.user_id === session.user.id);
+  const roomExpenses = expenses.filter(e => e.type === 'room');
+
+  const totalSpent = personalExpenses.reduce((sum, e) => sum + e.amount, 0);
+  const roomSpent = roomExpenses.reduce((sum, e) => sum + e.amount, 0);
+
+  const remainingBalance = (profile?.total_income ?? 0) - totalSpent;
+  const remainingRoomFunds = (profile?.room_funds ?? 0) - roomSpent;
 
   return (
     <div className="flex flex-col min-h-screen">
       <header className="flex justify-between items-center p-4 border-b">
         <h1 className="text-xl font-bold">Welcome, {profile?.username || 'User'}!</h1>
-        <Button onClick={signOut} variant="outline">Sign Out</Button>
+        <div className="flex items-center gap-4">
+          <AddExpense onExpenseAdded={fetchExpenses} />
+          <Button onClick={signOut} variant="outline">Sign Out</Button>
+        </div>
       </header>
       <main className="flex-grow p-4 md:p-8">
         <InitialSetup open={isSetupModalOpen} onOpenChange={setIsSetupModalOpen} />
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 mb-8">
           <Card>
             <CardHeader>
               <CardTitle>Total Income</CardTitle>
@@ -65,7 +99,7 @@ export function Dashboard() {
               <CardTitle>Total Spent</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-2xl font-bold text-red-500">$0</p>
+              <p className="text-2xl font-bold text-red-500">${totalSpent.toLocaleString()}</p>
             </CardContent>
           </Card>
           <Card>
@@ -89,7 +123,7 @@ export function Dashboard() {
               <CardTitle>Room Expense Spent</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-2xl font-bold text-red-500">$0</p>
+              <p className="text-2xl font-bold text-red-500">${roomSpent.toLocaleString()}</p>
             </CardContent>
           </Card>
           <Card>
@@ -101,6 +135,12 @@ export function Dashboard() {
             </CardContent>
           </Card>
         </div>
+        
+        <div className="grid gap-8 md:grid-cols-2">
+          {isFetchingExpenses ? <Skeleton className="h-64" /> : <ExpenseList expenses={personalExpenses} title="My Personal Expenses" />}
+          {isFetchingExpenses ? <Skeleton className="h-64" /> : <ExpenseList expenses={roomExpenses} title="Shared Room Expenses" />}
+        </div>
+        
         {/* Notice Board will go here in a future step */}
       </main>
     </div>

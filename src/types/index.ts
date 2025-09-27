@@ -6,3 +6,12 @@ export interface Profile {
   total_income: number | null;
   room_funds: number | null;
 }
+
+export interface Expense {
+  id: string;
+  user_id: string;
+  description: string;
+  amount: number;
+  type: 'personal' | 'room';
+  created_at: string;
+}
