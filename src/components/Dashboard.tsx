@@ -114,6 +114,7 @@ export function Dashboard() {
   
   const myDebts = debts.filter(d => d.user_id === session.user.id);
   const debtsOwedToMe = debts.filter(d => d.lender_id === session.user.id);
+  const interMemberDebts = debts.filter(d => d.lender_id && d.user_id);
 
   const totalPersonalSpent = personalExpenses.reduce((sum, e) => sum + e.amount, 0);
   const totalBorrowed = myDebts.filter(d => d.status === 'active').reduce((sum, d) => sum + d.amount, 0);
@@ -133,9 +134,17 @@ export function Dashboard() {
   const myRoomSpending = roomExpenses
     .filter(e => e.user_id === session?.user.id)
     .reduce((sum, e) => sum + e.amount, 0);
-  
-  const myTotalPaidForRoom = myContribution + myRoomSpending;
-  const myNetRoomPosition = myTotalPaidForRoom - fairShare;
+  const myContributedToRoom = myContribution + myRoomSpending;
+
+  const myLoanedToMembers = interMemberDebts
+    .filter(d => d.lender_id === session.user.id && d.status === 'active')
+    .reduce((sum, d) => sum + d.amount, 0);
+
+  const myBorrowedFromMembers = interMemberDebts
+    .filter(d => d.user_id === session.user.id && d.status === 'active')
+    .reduce((sum, d) => sum + d.amount, 0);
+
+  const myOverallRoomBalance = (myContributedToRoom + myLoanedToMembers) - (fairShare + myBorrowedFromMembers);
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -194,16 +203,16 @@ export function Dashboard() {
               </Card>
               <Card>
                 <CardHeader>
-                  <CardTitle>My Net Room Position</CardTitle>
+                  <CardTitle>My Overall Room Balance</CardTitle>
                   <CardDescription>
-                    {myNetRoomPosition >= 0 
-                      ? "The amount the room owes you." 
-                      : "The amount you owe the room."}
+                    {myOverallRoomBalance >= 0 
+                      ? "The net amount the group owes you." 
+                      : "The net amount you owe the group."}
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <p className={`text-2xl font-bold ${myNetRoomPosition >= 0 ? 'text-green-500' : 'text-orange-600'}`}>
-                    ${Math.abs(myNetRoomPosition).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  <p className={`text-2xl font-bold ${myOverallRoomBalance >= 0 ? 'text-green-500' : 'text-red-600'}`}>
+                    ${Math.abs(myOverallRoomBalance).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </p>
                 </CardContent>
               </Card>
@@ -216,7 +225,7 @@ export function Dashboard() {
             </div>
           </TabsContent>
           <TabsContent value="room" className="space-y-4">
-            {isInitialLoad ? <Skeleton className="h-80" /> : <RoomBalanceSummary profiles={allProfiles} roomExpenses={roomExpenses} />}
+            {isInitialLoad ? <Skeleton className="h-80" /> : <RoomBalanceSummary profiles={allProfiles} roomExpenses={roomExpenses} interMemberDebts={interMemberDebts} />}
             <div className="grid gap-8 md:grid-cols-2">
               {isInitialLoad ? <Skeleton className="h-64" /> : <ExpenseList expenses={roomExpenses} title="Shared Room Expenses" currentUserId={session.user.id} onExpensesChanged={fetchData} />}
               {isInitialLoad ? <Skeleton className="h-64" /> : <DebtList debts={debtsOwedToMe} title="Debts Owed to Me" currentUserId={session.user.id} perspective="lender" onDebtsChanged={fetchData} />}

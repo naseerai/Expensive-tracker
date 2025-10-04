@@ -15,14 +15,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Profile, Expense } from "@/types";
+import { Profile, Expense, Debt } from "@/types";
 
 interface RoomBalanceSummaryProps {
   profiles: Profile[];
   roomExpenses: Expense[];
+  interMemberDebts: Debt[];
 }
 
-export function RoomBalanceSummary({ profiles, roomExpenses }: RoomBalanceSummaryProps) {
+export function RoomBalanceSummary({ profiles, roomExpenses, interMemberDebts }: RoomBalanceSummaryProps) {
   const totalRoomExpenses = roomExpenses.reduce((sum, expense) => sum + expense.amount, 0);
   const numMembers = profiles.length > 0 ? profiles.length : 1;
   const fairShare = totalRoomExpenses / numMembers;
@@ -33,17 +34,26 @@ export function RoomBalanceSummary({ profiles, roomExpenses }: RoomBalanceSummar
     const spent = roomExpenses
       .filter((expense) => expense.user_id === profile.id)
       .reduce((sum, expense) => sum + expense.amount, 0);
+    
+    const contributedToRoom = contribution + spent;
 
-    const totalPaid = contribution + spent;
-    const netBalance = totalPaid - fairShare;
+    const loanedToMembers = interMemberDebts
+      .filter((debt) => debt.lender_id === profile.id && debt.status === 'active')
+      .reduce((sum, debt) => sum + debt.amount, 0);
+
+    const borrowedFromMembers = interMemberDebts
+      .filter((debt) => debt.user_id === profile.id && debt.status === 'active')
+      .reduce((sum, debt) => sum + debt.amount, 0);
+
+    const overallBalance = (contributedToRoom + loanedToMembers) - (fairShare + borrowedFromMembers);
 
     return {
       username: profile.username || "Unnamed User",
-      contribution,
-      spent,
-      totalPaid,
+      contributedToRoom,
+      loanedToMembers,
+      borrowedFromMembers,
       fairShare,
-      netBalance,
+      overallBalance,
     };
   });
 
@@ -52,7 +62,7 @@ export function RoomBalanceSummary({ profiles, roomExpenses }: RoomBalanceSummar
       <CardHeader>
         <CardTitle>Room Balance Breakdown</CardTitle>
         <CardDescription>
-          A summary of who has paid what versus their fair share of total room expenses.
+          A complete summary of each member's financial standing in the room.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -60,11 +70,11 @@ export function RoomBalanceSummary({ profiles, roomExpenses }: RoomBalanceSummar
           <TableHeader>
             <TableRow>
               <TableHead>Member</TableHead>
-              <TableHead className="text-right">Contributed Funds</TableHead>
-              <TableHead className="text-right">Spent on Room</TableHead>
-              <TableHead className="text-right">Total Paid</TableHead>
-              <TableHead className="text-right">Fair Share</TableHead>
-              <TableHead className="text-right font-bold">Net Balance</TableHead>
+              <TableHead className="text-right">Contributed to Room</TableHead>
+              <TableHead className="text-right">Loaned to Members</TableHead>
+              <TableHead className="text-right">Borrowed from Members</TableHead>
+              <TableHead className="text-right">Fair Share of Expenses</TableHead>
+              <TableHead className="text-right font-bold">Overall Balance</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -72,30 +82,30 @@ export function RoomBalanceSummary({ profiles, roomExpenses }: RoomBalanceSummar
               <TableRow key={member.username}>
                 <TableCell className="font-medium">{member.username}</TableCell>
                 <TableCell className="text-right">
-                  ${member.contribution.toLocaleString()}
+                  ${member.contributedToRoom.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </TableCell>
-                <TableCell className="text-right">
-                  ${member.spent.toLocaleString()}
+                <TableCell className="text-right text-green-600">
+                  ${member.loanedToMembers.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </TableCell>
-                <TableCell className="text-right font-medium">
-                  ${member.totalPaid.toLocaleString()}
+                <TableCell className="text-right text-orange-600">
+                  -${member.borrowedFromMembers.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </TableCell>
                 <TableCell className="text-right text-red-600">
                   -${member.fairShare.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </TableCell>
                 <TableCell
                   className={`text-right font-bold ${
-                    member.netBalance >= 0 ? "text-green-600" : "text-orange-600"
+                    member.overallBalance >= 0 ? "text-green-600" : "text-red-600"
                   }`}
                 >
-                  ${member.netBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  ${member.overallBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
         <p className="text-xs text-muted-foreground mt-4">
-          Net Balance = (Contributed Funds + Spent on Room) - Fair Share. A positive balance means the room owes the member money. A negative balance means the member owes the room.
+          Overall Balance = (Contributed to Room + Loaned to Members) - (Fair Share of Expenses + Borrowed from Members). A positive balance means the group owes the member money. A negative balance means the member owes the group.
         </p>
       </CardContent>
     </Card>
