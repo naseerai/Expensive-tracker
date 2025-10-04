@@ -24,11 +24,10 @@ export function Dashboard() {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [debts, setDebts] = useState<Debt[]>([]);
   const [allProfiles, setAllProfiles] = useState<Profile[]>([]);
-  const [isFetchingData, setIsFetchingData] = useState(true);
+  const [isInitialLoad, setIsInitialLoad] = useState(true);
 
   const fetchData = useCallback(async () => {
     if (!session?.user) return;
-    setIsFetchingData(true);
     try {
       const { data: expensesData, error: expensesError } = await supabase
         .from('expenses')
@@ -60,7 +59,7 @@ export function Dashboard() {
       console.error("An unexpected error occurred during data fetch:", error);
       toast.error("Failed to load dashboard data. Please try refreshing.");
     } finally {
-      setIsFetchingData(false);
+      setIsInitialLoad(false);
     }
   }, [session]);
 
@@ -147,15 +146,15 @@ export function Dashboard() {
           </TabsContent>
           <TabsContent value="personal" className="space-y-4">
             <div className="grid gap-8 md:grid-cols-2">
-              {isFetchingData ? <Skeleton className="h-64" /> : <ExpenseList expenses={personalExpenses} title="My Personal Expenses" currentUserId={session.user.id} onExpensesChanged={fetchData} />}
-              {isFetchingData ? <Skeleton className="h-64" /> : <DebtList debts={myDebts} title="My Debts (What I Owe)" currentUserId={session.user.id} perspective="borrower" onDebtsChanged={fetchData} />}
+              {isInitialLoad ? <Skeleton className="h-64" /> : <ExpenseList expenses={personalExpenses} title="My Personal Expenses" currentUserId={session.user.id} onExpensesChanged={fetchData} />}
+              {isInitialLoad ? <Skeleton className="h-64" /> : <DebtList debts={myDebts} title="My Debts (What I Owe)" currentUserId={session.user.id} perspective="borrower" onDebtsChanged={fetchData} />}
             </div>
           </TabsContent>
           <TabsContent value="room" className="space-y-4">
-            {isFetchingData ? <Skeleton className="h-80" /> : <RoomBalanceSummary profiles={allProfiles} roomExpenses={roomExpenses} interMemberDebts={interMemberDebts} />}
+            {isInitialLoad ? <Skeleton className="h-80" /> : <RoomBalanceSummary profiles={allProfiles} roomExpenses={roomExpenses} interMemberDebts={interMemberDebts} />}
             <div className="grid gap-8 md:grid-cols-2">
-              {isFetchingData ? <Skeleton className="h-64" /> : <ExpenseList expenses={roomExpenses} title="Shared Room Expenses" currentUserId={session.user.id} onExpensesChanged={fetchData} />}
-              {isFetchingData ? <Skeleton className="h-64" /> : <DebtList debts={debtsOwedToMe} title="Debts Owed to Me" currentUserId={session.user.id} perspective="lender" onDebtsChanged={fetchData} />}
+              {isInitialLoad ? <Skeleton className="h-64" /> : <ExpenseList expenses={roomExpenses} title="Shared Room Expenses" currentUserId={session.user.id} onExpensesChanged={fetchData} />}
+              {isInitialLoad ? <Skeleton className="h-64" /> : <DebtList debts={debtsOwedToMe} title="Debts Owed to Me" currentUserId={session.user.id} perspective="lender" onDebtsChanged={fetchData} />}
             </div>
           </TabsContent>
         </Tabs>
