@@ -28,43 +28,46 @@ export function Dashboard() {
   const fetchData = useCallback(async () => {
     if (!session?.user) return;
     setIsFetchingData(true);
+    try {
+      const expensesPromise = supabase
+        .from('expenses')
+        .select('*, profiles(username)')
+        .order('created_at', { ascending: false });
 
-    const expensesPromise = supabase
-      .from('expenses')
-      .select('*, profiles(username)')
-      .order('created_at', { ascending: false });
-
-    const profilesPromise = supabase.from('profiles').select('*');
-    
-    const debtsPromise = supabase
-      .from('debts')
-      .select('*, lender_profile:profiles!lender_id(username)');
-
-    const [expensesResult, profilesResult, debtsResult] = await Promise.all([expensesPromise, profilesPromise, debtsPromise]);
-
-    if (expensesResult.error) console.error('Error fetching expenses:', expensesResult.error);
-    else setExpenses((expensesResult.data as Expense[]) || []);
-
-    const profiles = (profilesResult.data as Profile[]) || [];
-    setAllProfiles(profiles);
-
-    if (debtsResult.error) {
-      console.error('Error fetching debts:', debtsResult.error);
-      setDebts([]);
-    } else {
-      const debtsData = (debtsResult.data as Debt[]) || [];
-      const profilesById = new Map(profiles.map(p => [p.id, p]));
+      const profilesPromise = supabase.from('profiles').select('*');
       
-      const debtsWithBorrower: Debt[] = debtsData.map(debt => ({
-        ...debt,
-        borrower_profile: {
-          username: profilesById.get(debt.user_id)?.username || 'Unknown'
-        }
-      }));
-      setDebts(debtsWithBorrower);
-    }
+      const debtsPromise = supabase
+        .from('debts')
+        .select('*, lender_profile:profiles!lender_id(username)');
 
-    setIsFetchingData(false);
+      const [expensesResult, profilesResult, debtsResult] = await Promise.all([expensesPromise, profilesPromise, debtsPromise]);
+
+      if (expensesResult.error) console.error('Error fetching expenses:', expensesResult.error);
+      else setExpenses((expensesResult.data as Expense[]) || []);
+
+      const profiles = (profilesResult.data as Profile[]) || [];
+      setAllProfiles(profiles);
+
+      if (debtsResult.error) {
+        console.error('Error fetching debts:', debtsResult.error);
+        setDebts([]);
+      } else {
+        const debtsData = (debtsResult.data as Debt[]) || [];
+        const profilesById = new Map(profiles.map(p => [p.id, p]));
+        
+        const debtsWithBorrower: Debt[] = debtsData.map(debt => ({
+          ...debt,
+          borrower_profile: {
+            username: profilesById.get(debt.user_id)?.username || 'Unknown'
+          }
+        }));
+        setDebts(debtsWithBorrower);
+      }
+    } catch (error) {
+      console.error("An unexpected error occurred during data fetch:", error);
+    } finally {
+      setIsFetchingData(false);
+    }
   }, [session]);
 
   useEffect(() => {
@@ -151,14 +154,14 @@ export function Dashboard() {
           <TabsContent value="personal" className="space-y-4">
             <div className="grid gap-8 md:grid-cols-2">
               {isFetchingData ? <Skeleton className="h-64" /> : <ExpenseList expenses={personalExpenses} title="My Personal Expenses" currentUserId={session.user.id} onExpensesChanged={fetchData} />}
-              {isFetchingData ? <Skeleton className="h-64" /> : <DebtList debts={myDebts} title="My Debts (What I Owe)" currentUserId={session.user.id} perspective="borrower" />}
+              {isFetchingData ? <Skeleton className="h-64" /> : <DebtList debts={myDebts} title="My Debts (What I Owe)" currentUserId={session.user.id} perspective="borrower" onDebtsChanged={fetchData} />}
             </div>
           </TabsContent>
           <TabsContent value="room" className="space-y-4">
             {isFetchingData ? <Skeleton className="h-80" /> : <RoomBalanceSummary profiles={allProfiles} roomExpenses={roomExpenses} interMemberDebts={interMemberDebts} />}
             <div className="grid gap-8 md:grid-cols-2">
               {isFetchingData ? <Skeleton className="h-64" /> : <ExpenseList expenses={roomExpenses} title="Shared Room Expenses" currentUserId={session.user.id} onExpensesChanged={fetchData} />}
-              {isFetchingData ? <Skeleton className="h-64" /> : <DebtList debts={debtsOwedToMe} title="Debts Owed to Me" currentUserId={session.user.id} perspective="lender" />}
+              {isFetchingData ? <Skeleton className="h-64" /> : <DebtList debts={debtsOwedToMe} title="Debts Owed to Me" currentUserId={session.user.id} perspective="lender" onDebtsChanged={fetchData} />}
             </div>
           </TabsContent>
         </Tabs>

@@ -24,15 +24,17 @@ interface DebtListProps {
   title: string;
   currentUserId: string;
   perspective: 'borrower' | 'lender';
+  onDebtsChanged?: () => void;
 }
 
-export function DebtList({ debts, title, currentUserId, perspective }: DebtListProps) {
+export function DebtList({ debts, title, currentUserId, perspective, onDebtsChanged }: DebtListProps) {
   const handleDelete = async (debtId: string) => {
     const { error } = await supabase.from("debts").delete().eq("id", debtId);
     if (error) {
       toast.error("Failed to delete debt: " + error.message);
     } else {
       toast.success("Debt deleted successfully!");
+      onDebtsChanged?.();
     }
   };
 
@@ -43,6 +45,7 @@ export function DebtList({ debts, title, currentUserId, perspective }: DebtListP
       toast.error("Failed to update status: " + error.message);
     } else {
       toast.success(`Debt marked as ${newStatus}!`);
+      onDebtsChanged?.();
     }
   }
 
