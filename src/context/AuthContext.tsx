@@ -4,6 +4,7 @@ import { createContext, useState, useEffect, ReactNode, FC } from 'react';
 import { Session, User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { Profile } from '@/types';
+import { toast } from 'sonner';
 
 interface AuthContextType {
   session: Session | null;
@@ -69,7 +70,17 @@ export const AuthProvider: FC<{ children: ReactNode }> = ({ children }) => {
   }, []);
 
   const signOut = async () => {
-    await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      console.error("Error signing out:", error);
+      toast.error("Failed to sign out: " + error.message);
+    } else {
+      // The onAuthStateChange listener will also handle this, but clearing state
+      // here provides a more immediate response in the UI.
+      setSession(null);
+      setUser(null);
+      setProfile(null);
+    }
   };
 
   const refreshProfile = async () => {
