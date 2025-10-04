@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -117,7 +117,12 @@ export function Dashboard() {
   const interMemberDebts = debts.filter(d => d.lender_id);
 
   const totalPersonalSpent = personalExpenses.reduce((sum, e) => sum + e.amount, 0);
-  const remainingPersonalBalance = (profile?.total_income ?? 0) - totalPersonalSpent;
+  const totalBorrowed = myDebts.filter(d => d.status === 'active').reduce((sum, d) => sum + d.amount, 0);
+  const totalLoanedOut = debtsOwedToMe.filter(d => d.status === 'active').reduce((sum, d) => sum + d.amount, 0);
+
+  const displayedTotalIncome = (profile?.total_income ?? 0) + totalBorrowed;
+  const displayedTotalSpent = totalPersonalSpent + totalLoanedOut;
+  const remainingPersonalBalance = displayedTotalIncome - displayedTotalSpent;
 
   const totalRoomFunds = allProfiles.reduce((sum, p) => sum + (p.room_funds ?? 0), 0);
   const totalRoomSpent = roomExpenses.reduce((sum, e) => sum + e.amount, 0);
@@ -143,9 +148,27 @@ export function Dashboard() {
           </TabsList>
           <TabsContent value="overview" className="space-y-4">
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              <Card><CardHeader><CardTitle>My Total Income</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold">${profile?.total_income?.toLocaleString() ?? '0'}</p></CardContent></Card>
-              <Card><CardHeader><CardTitle>My Personal Spent</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold text-red-500">${totalPersonalSpent.toLocaleString()}</p></CardContent></Card>
-              <Card><CardHeader><CardTitle>My Remaining Balance</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold text-green-500">${remainingPersonalBalance.toLocaleString()}</p></CardContent></Card>
+              <Card>
+                <CardHeader>
+                  <CardTitle>My Total Income</CardTitle>
+                  <CardDescription>Base income plus money borrowed.</CardDescription>
+                </CardHeader>
+                <CardContent><p className="text-2xl font-bold">${displayedTotalIncome.toLocaleString()}</p></CardContent>
+              </Card>
+              <Card>
+                <CardHeader>
+                  <CardTitle>My Personal Spent</CardTitle>
+                  <CardDescription>Personal expenses plus money loaned out.</CardDescription>
+                </CardHeader>
+                <CardContent><p className="text-2xl font-bold text-red-500">${displayedTotalSpent.toLocaleString()}</p></CardContent>
+              </Card>
+              <Card>
+                <CardHeader>
+                  <CardTitle>My Remaining Balance</CardTitle>
+                  <CardDescription>Income minus spent.</CardDescription>
+                </CardHeader>
+                <CardContent><p className="text-2xl font-bold text-green-500">${remainingPersonalBalance.toLocaleString()}</p></CardContent>
+              </Card>
               <Card><CardHeader><CardTitle>Total Room Funds</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold">${totalRoomFunds.toLocaleString()}</p></CardContent></Card>
               <Card><CardHeader><CardTitle>Total Room Spent</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold text-red-500">${totalRoomSpent.toLocaleString()}</p></CardContent></Card>
               <Card><CardHeader><CardTitle>Remaining Room Funds</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold text-green-500">${remainingRoomFunds.toLocaleString()}</p></CardContent></Card>
