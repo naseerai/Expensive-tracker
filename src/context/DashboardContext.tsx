@@ -24,8 +24,10 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
   const [loading, setLoading] = useState(true);
 
   const fetchData = useCallback(async () => {
-    if (!session?.user) return;
-    const userId = session.user.id;
+    // Directly get the latest session to prevent stale data issues.
+    const { data: { session: currentSession } } = await supabase.auth.getSession();
+    if (!currentSession?.user) return;
+    const userId = currentSession.user.id;
 
     try {
       const { data: expensesData, error: expensesError } = await supabase
@@ -61,7 +63,7 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
       console.error("An unexpected error occurred during data fetch:", error);
       toast.error(`Failed to load dashboard data: ${errorMessage}`);
     }
-  }, [session]);
+  }, []);
 
   useEffect(() => {
     if (session) {
