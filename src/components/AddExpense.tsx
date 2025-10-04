@@ -32,7 +32,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 
 const expenseSchema = z.object({
@@ -48,7 +47,6 @@ interface AddExpenseProps {
 }
 
 export function AddExpense({ onDataChange }: AddExpenseProps) {
-  const { user } = useAuth();
   const [open, setOpen] = useState(false);
 
   const form = useForm<ExpenseFormValues>({
@@ -61,6 +59,8 @@ export function AddExpense({ onDataChange }: AddExpenseProps) {
   });
 
   const onSubmit = async (values: ExpenseFormValues) => {
+    const { data: { user } } = await supabase.auth.getUser();
+
     if (!user) {
       toast.error("You must be logged in to add an expense.");
       return;

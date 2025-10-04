@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -33,7 +33,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { Profile } from "@/types";
 
@@ -71,8 +70,16 @@ interface AddDebtProps {
 }
 
 export function AddDebt({ profiles, onDataChange }: AddDebtProps) {
-  const { user } = useAuth();
   const [open, setOpen] = useState(false);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const getCurrentUser = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      setCurrentUserId(user?.id || null);
+    };
+    getCurrentUser();
+  }, []);
 
   const form = useForm<DebtFormValues>({
     resolver: zodResolver(debtSchema),
@@ -88,6 +95,8 @@ export function AddDebt({ profiles, onDataChange }: AddDebtProps) {
   const borrowerType = form.watch("borrower_type");
 
   const onSubmit = async (values: DebtFormValues) => {
+    const { data: { user } } = await supabase.auth.getUser();
+
     if (!user) {
       toast.error("You must be logged in to record a debt.");
       return;
@@ -210,7 +219,7 @@ export function AddDebt({ profiles, onDataChange }: AddDebtProps) {
                             <Select onValueChange={field.onChange} defaultValue={field.value}>
                               <FormControl><SelectTrigger><SelectValue placeholder="Select a member" /></SelectTrigger></FormControl>
                               <SelectContent>
-                                {profiles.filter(p => p.id !== user?.id).map(profile => (
+                                {profiles.filter(p => p.id !== currentUserId).map(profile => (
                                   <SelectItem key={profile.id} value={profile.id}>{profile.username}</SelectItem>
                                 ))}
                               </SelectContent>
@@ -265,7 +274,7 @@ export function AddDebt({ profiles, onDataChange }: AddDebtProps) {
                             <Select onValueChange={field.onChange} defaultValue={field.value}>
                               <FormControl><SelectTrigger><SelectValue placeholder="Select a member" /></SelectTrigger></FormControl>
                               <SelectContent>
-                                {profiles.filter(p => p.id !== user?.id).map(profile => (
+                                {profiles.filter(p => p.id !== currentUserId).map(profile => (
                                   <SelectItem key={profile.id} value={profile.id}>{profile.username}</SelectItem>
                                 ))}
                               </SelectContent>
