@@ -56,14 +56,17 @@ export function InitialSetup({ open, onOpenChange }: InitialSetupProps) {
       return;
     }
 
+    const profileData = {
+      id: user.id,
+      username: values.username,
+      total_income: values.total_income,
+      room_funds: values.room_funds,
+      updated_at: new Date().toISOString(),
+    };
+
     const { error } = await supabase
       .from("profiles")
-      .update({
-        username: values.username,
-        total_income: values.total_income,
-        room_funds: values.room_funds,
-      })
-      .eq("id", user.id);
+      .upsert(profileData);
 
     if (error) {
       toast.error("Failed to save details: " + error.message);
