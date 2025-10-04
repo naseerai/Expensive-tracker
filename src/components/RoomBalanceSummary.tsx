@@ -45,7 +45,8 @@ export function RoomBalanceSummary({ profiles, roomExpenses, interMemberDebts }:
       .filter((debt) => debt.user_id === profile.id && debt.status === 'active')
       .reduce((sum, debt) => sum + debt.amount, 0);
 
-    const overallBalance = (contributedToRoom + loanedToMembers) - (fairShare + borrowedFromMembers);
+    // Updated calculation based on cash flow: (inflows) - (outflows)
+    const overallBalance = (contributedToRoom + borrowedFromMembers) - (fairShare + loanedToMembers);
 
     return {
       username: profile.username || "Unnamed User",
@@ -87,11 +88,11 @@ export function RoomBalanceSummary({ profiles, roomExpenses, interMemberDebts }:
                 <TableCell className="text-right">
                   ${member.spent.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </TableCell>
-                <TableCell className="text-right text-green-600">
-                  ${member.loanedToMembers.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                <TableCell className="text-right text-red-600">
+                  -${member.loanedToMembers.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </TableCell>
-                <TableCell className="text-right text-orange-600">
-                  -${member.borrowedFromMembers.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                <TableCell className="text-right text-green-600">
+                  +${member.borrowedFromMembers.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </TableCell>
                 <TableCell
                   className={`text-right font-bold ${
@@ -105,7 +106,7 @@ export function RoomBalanceSummary({ profiles, roomExpenses, interMemberDebts }:
           </TableBody>
         </Table>
         <p className="text-xs text-muted-foreground mt-4">
-          Overall Balance = (Contributed Funds + Spent on Room + Loaned) - (Fair Share of Expenses + Borrowed). A positive balance means the group owes the member money. A negative balance means the member owes the group.
+          Overall Balance = (Contributed Funds + Spent on Room + Borrowed) - (Fair Share of Expenses + Loaned). A positive balance indicates a net cash inflow (e.g., borrowing), while a negative balance indicates a net cash outflow (e.g., lending or spending).
         </p>
       </CardContent>
     </Card>
