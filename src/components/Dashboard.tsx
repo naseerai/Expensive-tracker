@@ -120,9 +120,9 @@ export function Dashboard() {
   const totalBorrowed = myDebts.filter(d => d.status === 'active').reduce((sum, d) => sum + d.amount, 0);
   const totalLoanedOut = debtsOwedToMe.filter(d => d.status === 'active').reduce((sum, d) => sum + d.amount, 0);
 
-  const displayedTotalIncome = (profile?.total_income ?? 0) + totalBorrowed;
-  const displayedTotalSpent = totalPersonalSpent + totalLoanedOut;
-  const remainingPersonalBalance = displayedTotalIncome - displayedTotalSpent;
+  const availableFunds = (profile?.total_income ?? 0) + totalBorrowed;
+  const totalOutflows = totalPersonalSpent + totalLoanedOut;
+  const remainingPersonalBalance = availableFunds - totalOutflows;
 
   const totalRoomFunds = allProfiles.reduce((sum, p) => sum + (p.room_funds ?? 0), 0);
   const totalRoomSpent = roomExpenses.reduce((sum, e) => sum + e.amount, 0);
@@ -150,22 +150,22 @@ export function Dashboard() {
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               <Card>
                 <CardHeader>
-                  <CardTitle>My Total Income</CardTitle>
-                  <CardDescription>Base income plus money borrowed.</CardDescription>
+                  <CardTitle>My Available Funds</CardTitle>
+                  <CardDescription>Your base income plus money you've borrowed.</CardDescription>
                 </CardHeader>
-                <CardContent><p className="text-2xl font-bold">${displayedTotalIncome.toLocaleString()}</p></CardContent>
+                <CardContent><p className="text-2xl font-bold">${availableFunds.toLocaleString()}</p></CardContent>
               </Card>
               <Card>
                 <CardHeader>
-                  <CardTitle>My Personal Spent</CardTitle>
-                  <CardDescription>Personal expenses plus money loaned out.</CardDescription>
+                  <CardTitle>My Total Outflows</CardTitle>
+                  <CardDescription>Your personal expenses plus money you've loaned out.</CardDescription>
                 </CardHeader>
-                <CardContent><p className="text-2xl font-bold text-red-500">${displayedTotalSpent.toLocaleString()}</p></CardContent>
+                <CardContent><p className="text-2xl font-bold text-red-500">${totalOutflows.toLocaleString()}</p></CardContent>
               </Card>
               <Card>
                 <CardHeader>
                   <CardTitle>My Remaining Balance</CardTitle>
-                  <CardDescription>Income minus spent.</CardDescription>
+                  <CardDescription>Available funds minus total outflows.</CardDescription>
                 </CardHeader>
                 <CardContent><p className="text-2xl font-bold text-green-500">${remainingPersonalBalance.toLocaleString()}</p></CardContent>
               </Card>
