@@ -59,16 +59,16 @@ export function AddExpense({ onDataChange }: AddExpenseProps) {
   });
 
   const onSubmit = async (values: ExpenseFormValues) => {
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { session } } = await supabase.auth.getSession();
 
-    if (!user) {
+    if (!session?.user) {
       toast.error("You must be logged in to add an expense.");
       return;
     }
 
     const { error } = await supabase.from("expenses").insert({
       ...values,
-      user_id: user.id,
+      user_id: session.user.id,
     });
 
     if (error) {

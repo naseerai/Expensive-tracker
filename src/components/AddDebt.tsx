@@ -95,9 +95,9 @@ export function AddDebt({ profiles, onDataChange }: AddDebtProps) {
   const borrowerType = form.watch("borrower_type");
 
   const onSubmit = async (values: DebtFormValues) => {
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { session } } = await supabase.auth.getSession();
 
-    if (!user) {
+    if (!session?.user) {
       toast.error("You must be logged in to record a debt.");
       return;
     }
@@ -105,7 +105,7 @@ export function AddDebt({ profiles, onDataChange }: AddDebtProps) {
     let debtData;
     if (values.transaction_direction === 'borrowed') {
       debtData = {
-        user_id: user.id,
+        user_id: session.user.id,
         amount: values.amount,
         lender_id: values.lender_type === 'member' ? values.lender_id : null,
         lender_name: values.lender_type === 'other' ? values.lender_name : null,
@@ -115,7 +115,7 @@ export function AddDebt({ profiles, onDataChange }: AddDebtProps) {
         user_id: values.borrower_type === 'member' ? values.borrower_id : null,
         borrower_name: values.borrower_type === 'other' ? values.borrower_name : null,
         amount: values.amount,
-        lender_id: user.id,
+        lender_id: session.user.id,
       };
     }
 
