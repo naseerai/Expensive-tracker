@@ -27,7 +27,6 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
     if (!session?.user) return;
     const userId = session.user.id;
 
-    setLoading(true);
     try {
       const { data: expensesData, error: expensesError } = await supabase
         .from('expenses')
@@ -61,14 +60,15 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
       const errorMessage = error instanceof Error ? error.message : "An unknown error occurred.";
       console.error("An unexpected error occurred during data fetch:", error);
       toast.error(`Failed to load dashboard data: ${errorMessage}`);
-    } finally {
-      setLoading(false);
     }
   }, [session]);
 
   useEffect(() => {
     if (session) {
-      fetchData();
+      setLoading(true);
+      fetchData().finally(() => setLoading(false));
+    } else if (!session) {
+      setLoading(false);
     }
   }, [session, fetchData]);
 
