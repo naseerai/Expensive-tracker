@@ -32,22 +32,31 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { Profile } from "@/types";
 
 const debtSchema = z.object({
-  lender_type: z.enum(["member", "other"]),
+  transaction_direction: z.enum(["borrowed", "loaned"], { required_error: "You must select a transaction type." }),
+  amount: z.coerce.number().min(0.01, "Amount must be a positive number."),
+  lender_type: z.enum(["member", "other"]).optional(),
   lender_id: z.string().optional(),
   lender_name: z.string().optional(),
-  amount: z.coerce.number().min(0.01, "Amount must be a positive number."),
+  borrower_id: z.string().optional(),
 }).refine(data => {
-    if (data.lender_type === 'member') return !!data.lender_id;
-    if (data.lender_type === 'other') return !!data.lender_name && data.lender_name.length > 0;
-    return false;
+    if (data.transaction_direction === 'borrowed') {
+        if (data.lender_type === 'member') return !!data.lender_id;
+        if (data.lender_type === 'other') return !!data.lender_name && data.lender_name.length > 0;
+        return false;
+    }
+    if (data.transaction_direction === 'loaned') {
+        return !!data.borrower_id;
+    }
+    return true;
 }, {
-    message: "Lender information is required.",
-    path: ["lender_id"],
+    message: "Participant information is required.",
+    path: ["borrower_id"], // Generic path, specific error is handled by field validation
 });
 
 type DebtFormValues = z.infer<typeof debtSchema>;
@@ -64,34 +73,43 @@ export function AddDebt({ profiles, onDebtAdded }: AddDebtProps) {
   const form = useForm<DebtFormValues>({
     resolver: zodResolver(debtSchema),
     defaultValues: {
-      lender_type: "member",
       amount: 0,
-      lender_id: "",
-      lender_name: "",
+      lender_type: "member",
     },
   });
 
+  const transactionDirection = form.watch("transaction_direction");
   const lenderType = form.watch("lender_type");
 
   const onSubmit = async (values: DebtFormValues) => {
     if (!user) {
-      toast.error("You must be logged in to add a debt.");
+      toast.error("You must be logged in to record a debt.");
       return;
     }
 
-    const debtData = {
-      user_id: user.id,
-      amount: values.amount,
-      lender_id: values.lender_type === 'member' ? values.lender_id : null,
-      lender_name: values.lender_type === 'other' ? values.lender_name : null,
-    };
+    let debtData;
+    if (values.transaction_direction === 'borrowed') {
+      debtData = {
+        user_id: user.id,
+        amount: values.amount,
+        lender_id: values.lender_type === 'member' ? values.lender_id : null,
+        lender_name: values.lender_type === 'other' ? values.lender_name : null,
+      };
+    } else { // loaned
+      debtData = {
+        user_id: values.borrower_id,
+        amount: values.amount,
+        lender_id: user.id,
+        lender_name: null,
+      };
+    }
 
     const { error } = await supabase.from("debts").insert(debtData);
 
     if (error) {
-      toast.error("Failed to add debt: " + error.message);
+      toast.error("Failed to record debt: " + error.message);
     } else {
-      toast.success("Debt added successfully!");
+      toast.success("Debt recorded successfully!");
       onDebtAdded();
       form.reset();
       setOpen(false);
@@ -107,91 +125,134 @@ export function AddDebt({ profiles, onDebtAdded }: AddDebtProps) {
       </DialogTrigger>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>Add New Debt</DialogTitle>
+          <DialogTitle>Record a Debt</DialogTitle>
           <DialogDescription>
-            Record money you have borrowed.
+            Record money that was borrowed or loaned.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <FormField
               control={form.control}
-              name="amount"
+              name="transaction_direction"
               render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Amount</FormLabel>
+                <FormItem className="space-y-3">
+                  <FormLabel>What happened?</FormLabel>
                   <FormControl>
-                    <Input type="number" placeholder="e.g., 100.00" {...field} />
+                    <RadioGroup
+                      onValueChange={field.onChange}
+                      defaultValue={field.value}
+                      className="flex flex-col space-y-1"
+                    >
+                      <FormItem className="flex items-center space-x-3 space-y-0">
+                        <FormControl><RadioGroupItem value="borrowed" /></FormControl>
+                        <FormLabel className="font-normal">I borrowed money</FormLabel>
+                      </FormItem>
+                      <FormItem className="flex items-center space-x-3 space-y-0">
+                        <FormControl><RadioGroupItem value="loaned" /></FormControl>
+                        <FormLabel className="font-normal">I loaned out money</FormLabel>
+                      </FormItem>
+                    </RadioGroup>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
-            <FormField
-              control={form.control}
-              name="lender_type"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Borrowed From</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select who you borrowed from" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="member">Room Member</SelectItem>
-                      <SelectItem value="other">Other</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            {lenderType === 'member' && (
-              <FormField
-                control={form.control}
-                name="lender_id"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Room Member</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select a member" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {profiles.filter(p => p.id !== user?.id).map(profile => (
-                          <SelectItem key={profile.id} value={profile.id}>
-                            {profile.username}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            )}
-            {lenderType === 'other' && (
+
+            {transactionDirection && (
+              <>
                 <FormField
-                control={form.control}
-                name="lender_name"
-                render={({ field }) => (
+                  control={form.control}
+                  name="amount"
+                  render={({ field }) => (
                     <FormItem>
-                    <FormLabel>Lender's Name</FormLabel>
-                    <FormControl>
-                        <Input placeholder="e.g., Jane Doe" {...field} />
-                    </FormControl>
-                    <FormMessage />
+                      <FormLabel>Amount</FormLabel>
+                      <FormControl>
+                        <Input type="number" placeholder="e.g., 100.00" {...field} />
+                      </FormControl>
+                      <FormMessage />
                     </FormItem>
-                )}
+                  )}
                 />
+
+                {transactionDirection === 'borrowed' && (
+                  <>
+                    <FormField
+                      control={form.control}
+                      name="lender_type"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Borrowed From</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl><SelectTrigger><SelectValue placeholder="Select who you borrowed from" /></SelectTrigger></FormControl>
+                            <SelectContent>
+                              <SelectItem value="member">Room Member</SelectItem>
+                              <SelectItem value="other">Other</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    {lenderType === 'member' && (
+                      <FormField
+                        control={form.control}
+                        name="lender_id"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Room Member</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                              <FormControl><SelectTrigger><SelectValue placeholder="Select a member" /></SelectTrigger></FormControl>
+                              <SelectContent>
+                                {profiles.filter(p => p.id !== user?.id).map(profile => (
+                                  <SelectItem key={profile.id} value={profile.id}>{profile.username}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    )}
+                    {lenderType === 'other' && (
+                      <FormField
+                        control={form.control}
+                        name="lender_name"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Lender's Name</FormLabel>
+                            <FormControl><Input placeholder="e.g., Jane Doe" {...field} /></FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    )}
+                  </>
+                )}
+
+                {transactionDirection === 'loaned' && (
+                  <FormField
+                    control={form.control}
+                    name="borrower_id"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Loaned To (Borrower)</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormControl><SelectTrigger><SelectValue placeholder="Select a member" /></SelectTrigger></FormControl>
+                          <SelectContent>
+                            {profiles.filter(p => p.id !== user?.id).map(profile => (
+                              <SelectItem key={profile.id} value={profile.id}>{profile.username}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                )}
+                <Button type="submit" className="w-full">Save Debt</Button>
+              </>
             )}
-            <Button type="submit" className="w-full">
-              Save Debt
-            </Button>
           </form>
         </Form>
       </DialogContent>
