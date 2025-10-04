@@ -37,10 +37,9 @@ type ExpenseFormValues = z.infer<typeof expenseSchema>;
 
 interface EditExpenseProps {
   expense: Expense;
-  onExpenseUpdated: () => void;
 }
 
-export function EditExpense({ expense, onExpenseUpdated }: EditExpenseProps) {
+export function EditExpense({ expense }: EditExpenseProps) {
   const [open, setOpen] = useState(false);
 
   const form = useForm<ExpenseFormValues>({
@@ -64,7 +63,6 @@ export function EditExpense({ expense, onExpenseUpdated }: EditExpenseProps) {
       toast.error("Failed to update expense: " + error.message);
     } else {
       toast.success("Expense updated successfully!");
-      onExpenseUpdated();
       setOpen(false);
     }
   };

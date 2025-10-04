@@ -67,10 +67,9 @@ type DebtFormValues = z.infer<typeof debtSchema>;
 
 interface AddDebtProps {
   profiles: Profile[];
-  onDebtAdded: () => void;
 }
 
-export function AddDebt({ profiles, onDebtAdded }: AddDebtProps) {
+export function AddDebt({ profiles }: AddDebtProps) {
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
 
@@ -116,7 +115,6 @@ export function AddDebt({ profiles, onDebtAdded }: AddDebtProps) {
       toast.error("Failed to record debt: " + error.message);
     } else {
       toast.success("Debt recorded successfully!");
-      onDebtAdded();
       form.reset();
       setOpen(false);
     }

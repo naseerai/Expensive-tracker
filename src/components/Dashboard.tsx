@@ -148,8 +148,8 @@ export function Dashboard() {
       <header className="flex justify-between items-center p-4 border-b">
         <h1 className="text-xl font-bold">Welcome, {profile?.username || 'User'}!</h1>
         <div className="flex items-center gap-4">
-          <AddExpense onExpenseAdded={fetchData} />
-          <AddDebt profiles={allProfiles} onDebtAdded={fetchData} />
+          <AddExpense />
+          <AddDebt profiles={allProfiles} />
           <Button onClick={signOut} variant="outline">Sign Out</Button>
         </div>
       </header>
@@ -215,15 +215,15 @@ export function Dashboard() {
           </TabsContent>
           <TabsContent value="personal" className="space-y-4">
             <div className="grid gap-8 md:grid-cols-2">
-              {isInitialLoad ? <Skeleton className="h-64" /> : <ExpenseList expenses={personalExpenses} title="My Personal Expenses" currentUserId={session.user.id} onExpensesChanged={fetchData} />}
-              {isInitialLoad ? <Skeleton className="h-64" /> : <DebtList debts={myDebts} title="My Debts (What I Owe)" currentUserId={session.user.id} perspective="borrower" onDebtsChanged={fetchData} />}
+              {isInitialLoad ? <Skeleton className="h-64" /> : <ExpenseList expenses={personalExpenses} title="My Personal Expenses" currentUserId={session.user.id} />}
+              {isInitialLoad ? <Skeleton className="h-64" /> : <DebtList debts={myDebts} title="My Debts (What I Owe)" currentUserId={session.user.id} perspective="borrower" />}
             </div>
           </TabsContent>
           <TabsContent value="room" className="space-y-4">
             {isInitialLoad ? <Skeleton className="h-80" /> : <RoomBalanceSummary profiles={allProfiles} roomExpenses={roomExpenses} interMemberDebts={interMemberDebts} />}
             <div className="grid gap-8 md:grid-cols-2">
-              {isInitialLoad ? <Skeleton className="h-64" /> : <ExpenseList expenses={roomExpenses} title="Shared Room Expenses" currentUserId={session.user.id} onExpensesChanged={fetchData} />}
-              {isInitialLoad ? <Skeleton className="h-64" /> : <DebtList debts={debtsOwedToMe} title="Debts Owed to Me" currentUserId={session.user.id} perspective="lender" onDebtsChanged={fetchData} />}
+              {isInitialLoad ? <Skeleton className="h-64" /> : <ExpenseList expenses={roomExpenses} title="Shared Room Expenses" currentUserId={session.user.id} />}
+              {isInitialLoad ? <Skeleton className="h-64" /> : <DebtList debts={debtsOwedToMe} title="Debts Owed to Me" currentUserId={session.user.id} perspective="lender" />}
             </div>
           </TabsContent>
         </Tabs>
