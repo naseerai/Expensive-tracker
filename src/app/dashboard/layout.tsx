@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, ReactNode } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
 import { DashboardProvider, useDashboard } from '@/context/DashboardContext';
 import { Button } from '@/components/ui/button';
@@ -16,6 +16,7 @@ function DashboardLayoutContent({ children }: { children: ReactNode }) {
   const { profile, loading: authLoading, signOut, session } = useAuth();
   const { allProfiles, fetchData } = useDashboard();
   const router = useRouter();
+  const pathname = usePathname();
   const [isSetupModalOpen, setIsSetupModalOpen] = useState(false);
 
   useEffect(() => {
@@ -48,8 +49,8 @@ function DashboardLayoutContent({ children }: { children: ReactNode }) {
       <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 p-4 border-b">
         <h1 className="text-xl font-bold">Welcome, {profile?.username || 'User'}!</h1>
         <div className="flex flex-wrap items-center gap-2 self-end sm:self-auto">
-          <AddExpense onDataChange={fetchData} />
-          <AddDebt profiles={allProfiles} onDataChange={fetchData} />
+          <AddExpense key={`add-expense-${pathname}`} onDataChange={fetchData} />
+          <AddDebt key={`add-debt-${pathname}`} profiles={allProfiles} onDataChange={fetchData} />
           <Button onClick={signOut} variant="outline">Sign Out</Button>
           <ThemeToggle />
         </div>
