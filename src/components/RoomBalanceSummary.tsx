@@ -49,10 +49,10 @@ export function RoomBalanceSummary({ profiles, roomExpenses, interMemberDebts }:
 
     return {
       username: profile.username || "Unnamed User",
-      contributedToRoom,
+      contribution,
+      spent,
       loanedToMembers,
       borrowedFromMembers,
-      fairShare,
       overallBalance,
     };
   });
@@ -70,10 +70,10 @@ export function RoomBalanceSummary({ profiles, roomExpenses, interMemberDebts }:
           <TableHeader>
             <TableRow>
               <TableHead>Member</TableHead>
-              <TableHead className="text-right">Contributed to Room</TableHead>
+              <TableHead className="text-right">Contributed Funds</TableHead>
+              <TableHead className="text-right">Spent on Room</TableHead>
               <TableHead className="text-right">Loaned to Members</TableHead>
               <TableHead className="text-right">Borrowed from Members</TableHead>
-              <TableHead className="text-right">Fair Share of Expenses</TableHead>
               <TableHead className="text-right font-bold">Overall Balance</TableHead>
             </TableRow>
           </TableHeader>
@@ -82,16 +82,16 @@ export function RoomBalanceSummary({ profiles, roomExpenses, interMemberDebts }:
               <TableRow key={member.username}>
                 <TableCell className="font-medium">{member.username}</TableCell>
                 <TableCell className="text-right">
-                  ${member.contributedToRoom.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  ${member.contribution.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </TableCell>
+                <TableCell className="text-right">
+                  ${member.spent.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </TableCell>
                 <TableCell className="text-right text-green-600">
                   ${member.loanedToMembers.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </TableCell>
                 <TableCell className="text-right text-orange-600">
                   -${member.borrowedFromMembers.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </TableCell>
-                <TableCell className="text-right text-red-600">
-                  -${member.fairShare.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </TableCell>
                 <TableCell
                   className={`text-right font-bold ${
@@ -105,7 +105,7 @@ export function RoomBalanceSummary({ profiles, roomExpenses, interMemberDebts }:
           </TableBody>
         </Table>
         <p className="text-xs text-muted-foreground mt-4">
-          Overall Balance = (Contributed to Room + Loaned to Members) - (Fair Share of Expenses + Borrowed from Members). A positive balance means the group owes the member money. A negative balance means the member owes the group.
+          Overall Balance = (Contributed Funds + Spent on Room + Loaned) - (Fair Share of Expenses + Borrowed). A positive balance means the group owes the member money. A negative balance means the member owes the group.
         </p>
       </CardContent>
     </Card>
