@@ -24,18 +24,12 @@ interface RoomBalanceSummaryProps {
 }
 
 export function RoomBalanceSummary({ profiles, roomExpenses, interMemberDebts }: RoomBalanceSummaryProps) {
-  const totalRoomExpenses = roomExpenses.reduce((sum, expense) => sum + expense.amount, 0);
-  const numMembers = profiles.length > 0 ? profiles.length : 1;
-  const fairShare = totalRoomExpenses / numMembers;
-
   const memberData = profiles.map((profile) => {
     const contribution = profile.room_funds ?? 0;
     
     const spent = roomExpenses
       .filter((expense) => expense.user_id === profile.id)
       .reduce((sum, expense) => sum + expense.amount, 0);
-    
-    const contributedToRoom = contribution + spent;
 
     const loanedToMembers = interMemberDebts
       .filter((debt) => debt.lender_id === profile.id && debt.status === 'active')
@@ -45,8 +39,7 @@ export function RoomBalanceSummary({ profiles, roomExpenses, interMemberDebts }:
       .filter((debt) => debt.user_id === profile.id && debt.status === 'active')
       .reduce((sum, debt) => sum + debt.amount, 0);
 
-    // Updated calculation based on cash flow: (inflows) - (outflows)
-    const overallBalance = (contributedToRoom + borrowedFromMembers) - (fairShare + loanedToMembers);
+    const overallBalance = (contribution + borrowedFromMembers) - (spent + loanedToMembers);
 
     return {
       username: profile.username || "Unnamed User",
@@ -59,7 +52,7 @@ export function RoomBalanceSummary({ profiles, roomExpenses, interMemberDebts }:
   });
 
   return (
-    <Card className="md:col-span-2 lg:col-span-3">
+    <Card className="md-col-span-2 lg-col-span-3">
       <CardHeader>
         <CardTitle>Room Balance Breakdown</CardTitle>
         <CardDescription>
@@ -106,7 +99,7 @@ export function RoomBalanceSummary({ profiles, roomExpenses, interMemberDebts }:
           </TableBody>
         </Table>
         <p className="text-xs text-muted-foreground mt-4">
-          Overall Balance = (Contributed Funds + Spent on Room + Borrowed) - (Fair Share of Expenses + Loaned). A positive balance indicates a net cash inflow (e.g., borrowing), while a negative balance indicates a net cash outflow (e.g., lending or spending).
+          Overall Balance = (Contributed Funds + Borrowed) - (Spent on Room + Loaned). This reflects the member's net cash position.
         </p>
       </CardContent>
     </Card>

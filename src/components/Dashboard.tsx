@@ -127,14 +127,10 @@ export function Dashboard() {
   const totalRoomFunds = allProfiles.reduce((sum, p) => sum + (p.room_funds ?? 0), 0);
   const totalRoomSpent = roomExpenses.reduce((sum, e) => sum + e.amount, 0);
   
-  const numMembers = allProfiles.length > 0 ? allProfiles.length : 1;
-  const fairShare = totalRoomSpent / numMembers;
-
   const myContribution = profile?.room_funds ?? 0;
   const myRoomSpending = roomExpenses
     .filter(e => e.user_id === session?.user.id)
     .reduce((sum, e) => sum + e.amount, 0);
-  const myContributedToRoom = myContribution + myRoomSpending;
 
   const myLoanedToMembers = interMemberDebts
     .filter(d => d.lender_id === session.user.id && d.status === 'active')
@@ -144,7 +140,7 @@ export function Dashboard() {
     .filter(d => d.user_id === session.user.id && d.status === 'active')
     .reduce((sum, d) => sum + d.amount, 0);
 
-  const myOverallRoomBalance = (myContributedToRoom + myLoanedToMembers) - (fairShare + myBorrowedFromMembers);
+  const myOverallRoomBalance = (myContribution + myBorrowedFromMembers) - (myRoomSpending + myLoanedToMembers);
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -205,9 +201,7 @@ export function Dashboard() {
                 <CardHeader>
                   <CardTitle>My Overall Room Balance</CardTitle>
                   <CardDescription>
-                    {myOverallRoomBalance >= 0 
-                      ? "The net amount the group owes you." 
-                      : "The net amount you owe the group."}
+                    Your net cash position from room activities.
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
