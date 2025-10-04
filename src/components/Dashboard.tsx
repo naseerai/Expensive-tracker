@@ -91,6 +91,7 @@ export function Dashboard() {
     const channel = supabase.channel('public-db-changes')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'debts' }, () => fetchData())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'expenses' }, () => fetchData())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => fetchData())
       .subscribe();
 
     return () => {
