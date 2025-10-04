@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useState, useEffect, ReactNode, FC, useCallback, useContext } from 'react';
+import { createContext, useState, useEffect, ReactNode, FC, useCallback, useContext, useMemo } from 'react';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
@@ -85,13 +85,13 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
     };
   }, [session, fetchData]);
 
-  const value = {
+  const value = useMemo(() => ({
     expenses,
     debts,
     allProfiles,
     loading,
     fetchData,
-  };
+  }), [expenses, debts, allProfiles, loading, fetchData]);
 
   return <DashboardContext.Provider value={value}>{children}</DashboardContext.Provider>;
 };

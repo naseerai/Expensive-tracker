@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useState, useEffect, ReactNode, FC, useCallback } from 'react';
+import { createContext, useState, useEffect, ReactNode, FC, useCallback, useMemo } from 'react';
 import { Session, User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { Profile } from '@/types';
@@ -28,14 +28,14 @@ export const AuthProvider: FC<{ children: ReactNode }> = ({ children }) => {
       .from('profiles')
       .select('*')
       .eq('id', userId)
-      .maybeSingle(); // Use maybeSingle to avoid an error if no profile exists yet
+      .maybeSingle();
 
     if (error) {
       console.error('Error fetching profile:', error);
       toast.error(`Failed to fetch profile: ${error.message}`);
       setProfile(null);
     } else {
-      setProfile(data); // data will be the profile object or null if not found
+      setProfile(data);
     }
   }, []);
 
@@ -72,7 +72,6 @@ export const AuthProvider: FC<{ children: ReactNode }> = ({ children }) => {
     };
   }, [fetchProfile]);
 
-  // Listen for real-time changes to the user's profile
   useEffect(() => {
     if (!user) return;
 
@@ -82,7 +81,6 @@ export const AuthProvider: FC<{ children: ReactNode }> = ({ children }) => {
         'postgres_changes',
         { event: '*', schema: 'public', table: 'profiles', filter: `id=eq.${user.id}` },
         (payload) => {
-          // When the profile is created or updated, set it in state
           if (payload.eventType === 'INSERT' || payload.eventType === 'UPDATE') {
             setProfile(payload.new as Profile);
           } else if (payload.eventType === 'DELETE') {
@@ -97,8 +95,7 @@ export const AuthProvider: FC<{ children: ReactNode }> = ({ children }) => {
     };
   }, [user]);
 
-
-  const signOut = async () => {
+  const signOut = useCallback(async () => {
     const { error } = await supabase.auth.signOut();
     if (error) {
       console.error("Error signing out:", error);
@@ -108,7 +105,7 @@ export const AuthProvider: FC<{ children: ReactNode }> = ({ children }) => {
       setUser(null);
       setProfile(null);
     }
-  };
+  }, []);
 
   const refreshProfile = useCallback(async () => {
     if (user) {
@@ -116,14 +113,14 @@ export const AuthProvider: FC<{ children: ReactNode }> = ({ children }) => {
     }
   }, [user, fetchProfile]);
 
-  const value = {
+  const value = useMemo(() => ({
     session,
     user,
     profile,
     loading,
     signOut,
     refreshProfile,
-  };
+  }), [session, user, profile, loading, signOut, refreshProfile]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
