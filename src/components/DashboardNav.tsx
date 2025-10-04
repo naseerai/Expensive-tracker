@@ -14,7 +14,7 @@ export function DashboardNav() {
   const pathname = usePathname();
 
   return (
-    <nav className="flex items-center space-x-2 border-b pb-4">
+    <nav className="flex flex-wrap items-center gap-2 border-b pb-4">
       {navItems.map((item) => (
         <Button
           key={item.href}

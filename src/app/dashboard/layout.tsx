@@ -10,6 +10,7 @@ import { InitialSetup } from '@/components/InitialSetup';
 import { AddExpense } from '@/components/AddExpense';
 import { AddDebt } from '@/components/AddDebt';
 import { DashboardNav } from '@/components/DashboardNav';
+import { ThemeToggle } from '@/components/theme-toggle';
 
 function DashboardLayoutContent({ children }: { children: ReactNode }) {
   const { profile, loading: authLoading, signOut, session } = useAuth();
@@ -44,12 +45,13 @@ function DashboardLayoutContent({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex flex-col min-h-screen">
-      <header className="flex justify-between items-center p-4 border-b">
+      <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 p-4 border-b">
         <h1 className="text-xl font-bold">Welcome, {profile?.username || 'User'}!</h1>
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-2 self-end sm:self-auto">
           <AddExpense onDataChange={fetchData} />
           <AddDebt profiles={allProfiles} onDataChange={fetchData} />
           <Button onClick={signOut} variant="outline">Sign Out</Button>
+          <ThemeToggle />
         </div>
       </header>
       <main className="flex-grow p-4 md:p-8">

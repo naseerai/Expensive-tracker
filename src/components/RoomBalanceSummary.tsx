@@ -60,44 +60,46 @@ export function RoomBalanceSummary({ profiles, roomExpenses, interMemberDebts }:
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Member</TableHead>
-              <TableHead className="text-right">Contributed Funds</TableHead>
-              <TableHead className="text-right">Spent on Room</TableHead>
-              <TableHead className="text-right">Loaned to Members</TableHead>
-              <TableHead className="text-right">Borrowed from Members</TableHead>
-              <TableHead className="text-right font-bold">Overall Balance</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {memberData.map((member) => (
-              <TableRow key={member.username}>
-                <TableCell className="font-medium">{member.username}</TableCell>
-                <TableCell className="text-right">
-                  ${member.contribution.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </TableCell>
-                <TableCell className="text-right">
-                  ${member.spent.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </TableCell>
-                <TableCell className="text-right text-red-600">
-                  -${member.loanedToMembers.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </TableCell>
-                <TableCell className="text-right text-green-600">
-                  +${member.borrowedFromMembers.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </TableCell>
-                <TableCell
-                  className={`text-right font-bold ${
-                    member.overallBalance >= 0 ? "text-green-600" : "text-red-600"
-                  }`}
-                >
-                  ${member.overallBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </TableCell>
+        <div className="relative w-full overflow-auto">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Member</TableHead>
+                <TableHead className="text-right">Contributed Funds</TableHead>
+                <TableHead className="text-right">Spent on Room</TableHead>
+                <TableHead className="text-right">Loaned to Members</TableHead>
+                <TableHead className="text-right">Borrowed from Members</TableHead>
+                <TableHead className="text-right font-bold">Overall Balance</TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody>
+              {memberData.map((member) => (
+                <TableRow key={member.username}>
+                  <TableCell className="font-medium">{member.username}</TableCell>
+                  <TableCell className="text-right">
+                    ${member.contribution.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    ${member.spent.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </TableCell>
+                  <TableCell className="text-right text-red-600">
+                    -${member.loanedToMembers.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </TableCell>
+                  <TableCell className="text-right text-green-600">
+                    +${member.borrowedFromMembers.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </TableCell>
+                  <TableCell
+                    className={`text-right font-bold ${
+                      member.overallBalance >= 0 ? "text-green-600" : "text-red-600"
+                    }`}
+                  >
+                    ${member.overallBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
         <p className="text-xs text-muted-foreground mt-4">
           Overall Balance = (Contributed Funds + Borrowed) - (Spent on Room + Loaned). This reflects the member's net cash position.
         </p>
