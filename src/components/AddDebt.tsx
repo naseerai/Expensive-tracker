@@ -43,7 +43,9 @@ const debtSchema = z.object({
   lender_type: z.enum(["member", "other"]).optional(),
   lender_id: z.string().optional(),
   lender_name: z.string().optional(),
+  borrower_type: z.enum(["member", "other"]).optional(),
   borrower_id: z.string().optional(),
+  borrower_name: z.string().optional(),
 }).refine(data => {
     if (data.transaction_direction === 'borrowed') {
         if (data.lender_type === 'member') return !!data.lender_id;
@@ -51,12 +53,14 @@ const debtSchema = z.object({
         return false;
     }
     if (data.transaction_direction === 'loaned') {
-        return !!data.borrower_id;
+        if (data.borrower_type === 'member') return !!data.borrower_id;
+        if (data.borrower_type === 'other') return !!data.borrower_name && data.borrower_name.length > 0;
+        return false;
     }
     return true;
 }, {
     message: "Participant information is required.",
-    path: ["borrower_id"], // Generic path, specific error is handled by field validation
+    path: ["borrower_id"], // Generic path
 });
 
 type DebtFormValues = z.infer<typeof debtSchema>;
@@ -75,11 +79,13 @@ export function AddDebt({ profiles, onDebtAdded }: AddDebtProps) {
     defaultValues: {
       amount: 0,
       lender_type: "member",
+      borrower_type: "member",
     },
   });
 
   const transactionDirection = form.watch("transaction_direction");
   const lenderType = form.watch("lender_type");
+  const borrowerType = form.watch("borrower_type");
 
   const onSubmit = async (values: DebtFormValues) => {
     if (!user) {
@@ -97,10 +103,10 @@ export function AddDebt({ profiles, onDebtAdded }: AddDebtProps) {
       };
     } else { // loaned
       debtData = {
-        user_id: values.borrower_id,
+        user_id: values.borrower_type === 'member' ? values.borrower_id : null,
+        borrower_name: values.borrower_type === 'other' ? values.borrower_name : null,
         amount: values.amount,
         lender_id: user.id,
-        lender_name: null,
       };
     }
 
@@ -231,24 +237,58 @@ export function AddDebt({ profiles, onDebtAdded }: AddDebtProps) {
                 )}
 
                 {transactionDirection === 'loaned' && (
-                  <FormField
-                    control={form.control}
-                    name="borrower_id"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Gave To (Borrower)</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                          <FormControl><SelectTrigger><SelectValue placeholder="Select a member" /></SelectTrigger></FormControl>
-                          <SelectContent>
-                            {profiles.filter(p => p.id !== user?.id).map(profile => (
-                              <SelectItem key={profile.id} value={profile.id}>{profile.username}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
+                  <>
+                    <FormField
+                      control={form.control}
+                      name="borrower_type"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Gave To (Borrower)</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl><SelectTrigger><SelectValue placeholder="Select who you gave to" /></SelectTrigger></FormControl>
+                            <SelectContent>
+                              <SelectItem value="member">Room Member</SelectItem>
+                              <SelectItem value="other">Other</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    {borrowerType === 'member' && (
+                      <FormField
+                        control={form.control}
+                        name="borrower_id"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Room Member</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                              <FormControl><SelectTrigger><SelectValue placeholder="Select a member" /></SelectTrigger></FormControl>
+                              <SelectContent>
+                                {profiles.filter(p => p.id !== user?.id).map(profile => (
+                                  <SelectItem key={profile.id} value={profile.id}>{profile.username}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
                     )}
-                  />
+                    {borrowerType === 'other' && (
+                      <FormField
+                        control={form.control}
+                        name="borrower_name"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Borrower's Name</FormLabel>
+                            <FormControl><Input placeholder="e.g., John Smith" {...field} /></FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    )}
+                  </>
                 )}
                 <Button type="submit" className="w-full">Save Debt</Button>
               </>

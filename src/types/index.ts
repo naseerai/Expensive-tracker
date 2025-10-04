@@ -19,9 +19,10 @@ export interface Expense {
 
 export interface Debt {
   id: string;
-  user_id: string;
+  user_id: string | null; // Can be null for external borrowers
   lender_id: string | null;
   lender_name: string | null;
+  borrower_name: string | null; // For external borrowers
   amount: number;
   status: 'active' | 'paid';
   created_at: string;

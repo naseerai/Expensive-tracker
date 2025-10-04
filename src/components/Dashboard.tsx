@@ -53,9 +53,9 @@ export function Dashboard() {
       const profilesById = new Map(profiles.map(p => [p.id, p]));
       const debtsWithBorrower = (debtsData || []).map(debt => ({
         ...debt,
-        borrower_profile: {
+        borrower_profile: debt.user_id ? {
           username: profilesById.get(debt.user_id)?.username || 'Unknown'
-        }
+        } : undefined
       }));
       setDebts(debtsWithBorrower);
 
@@ -114,7 +114,7 @@ export function Dashboard() {
   
   const myDebts = debts.filter(d => d.user_id === session.user.id);
   const debtsOwedToMe = debts.filter(d => d.lender_id === session.user.id);
-  const interMemberDebts = debts.filter(d => d.lender_id);
+  const interMemberDebts = debts.filter(d => d.lender_id && d.user_id);
 
   const totalPersonalSpent = personalExpenses.reduce((sum, e) => sum + e.amount, 0);
   const totalBorrowed = myDebts.filter(d => d.status === 'active').reduce((sum, d) => sum + d.amount, 0);

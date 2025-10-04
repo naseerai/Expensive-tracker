@@ -65,7 +65,7 @@ export function DebtList({ debts, title, currentUserId, perspective, onDebtsChan
                   <p className="font-medium">
                     {perspective === 'borrower' 
                       ? debt.lender_name || debt.lender_profile?.username || 'Unknown Lender'
-                      : debt.borrower_profile?.username || 'Unknown Borrower'}
+                      : debt.borrower_name || debt.borrower_profile?.username || 'Unknown Borrower'}
                   </p>
                   <p className="text-sm text-muted-foreground">
                     {new Date(debt.created_at).toLocaleDateString()}
@@ -90,8 +90,12 @@ export function DebtList({ debts, title, currentUserId, perspective, onDebtsChan
                     </Button>
                   )}
 
-                  {/* Borrower can always delete their own debt records */}
-                  {currentUserId === debt.user_id && (
+                  {/* 
+                    Allow deletion if:
+                    1. The current user is the borrower.
+                    2. The current user is the lender (for external debts).
+                  */}
+                  {(currentUserId === debt.user_id || currentUserId === debt.lender_id) && (
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
                         <Button variant="ghost" size="icon" className="text-red-500">
