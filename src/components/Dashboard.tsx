@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -29,42 +30,35 @@ export function Dashboard() {
     if (!session?.user) return;
     setIsFetchingData(true);
     try {
-      const expensesPromise = supabase
+      const { data: expensesData, error: expensesError } = await supabase
         .from('expenses')
         .select('*, profiles(username)')
         .order('created_at', { ascending: false });
+      if (expensesError) throw expensesError;
+      setExpenses(expensesData || []);
 
-      const profilesPromise = supabase.from('profiles').select('*');
-      
-      const debtsPromise = supabase
-        .from('debts')
-        .select('*, lender_profile:profiles!lender_id(username)');
-
-      const [expensesResult, profilesResult, debtsResult] = await Promise.all([expensesPromise, profilesPromise, debtsPromise]);
-
-      if (expensesResult.error) console.error('Error fetching expenses:', expensesResult.error);
-      else setExpenses((expensesResult.data as Expense[]) || []);
-
-      const profiles = (profilesResult.data as Profile[]) || [];
+      const { data: profilesData, error: profilesError } = await supabase.from('profiles').select('*');
+      if (profilesError) throw profilesError;
+      const profiles = profilesData || [];
       setAllProfiles(profiles);
 
-      if (debtsResult.error) {
-        console.error('Error fetching debts:', debtsResult.error);
-        setDebts([]);
-      } else {
-        const debtsData = (debtsResult.data as Debt[]) || [];
-        const profilesById = new Map(profiles.map(p => [p.id, p]));
-        
-        const debtsWithBorrower: Debt[] = debtsData.map(debt => ({
-          ...debt,
-          borrower_profile: {
-            username: profilesById.get(debt.user_id)?.username || 'Unknown'
-          }
-        }));
-        setDebts(debtsWithBorrower);
-      }
+      const { data: debtsData, error: debtsError } = await supabase
+        .from('debts')
+        .select('*, lender_profile:profiles!lender_id(username)');
+      if (debtsError) throw debtsError;
+      
+      const profilesById = new Map(profiles.map(p => [p.id, p]));
+      const debtsWithBorrower = (debtsData || []).map(debt => ({
+        ...debt,
+        borrower_profile: {
+          username: profilesById.get(debt.user_id)?.username || 'Unknown'
+        }
+      }));
+      setDebts(debtsWithBorrower);
+
     } catch (error) {
       console.error("An unexpected error occurred during data fetch:", error);
+      toast.error("Failed to load dashboard data. Please try refreshing.");
     } finally {
       setIsFetchingData(false);
     }
@@ -129,7 +123,7 @@ export function Dashboard() {
         <h1 className="text-xl font-bold">Welcome, {profile.username || 'User'}!</h1>
         <div className="flex items-center gap-4">
           <AddExpense onExpenseAdded={fetchData} />
-          <AddDebt profiles={allProfiles} />
+          <AddDebt profiles={allProfiles} onDebtAdded={fetchData} />
           <Button onClick={signOut} variant="outline">Sign Out</Button>
         </div>
       </header>
