@@ -13,7 +13,7 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (!loading && session) {
-      router.push('/');
+      router.push('/dashboard');
     }
   }, [session, loading, router]);
 
