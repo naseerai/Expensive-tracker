@@ -25,6 +25,7 @@ export function Dashboard() {
   const [debts, setDebts] = useState<Debt[]>([]);
   const [allProfiles, setAllProfiles] = useState<Profile[]>([]);
   const [isInitialLoad, setIsInitialLoad] = useState(true);
+  const [dataVersion, setDataVersion] = useState(0);
 
   const fetchData = useCallback(async () => {
     if (!session?.user) return;
@@ -65,6 +66,7 @@ export function Dashboard() {
       toast.error(`Failed to load dashboard data: ${errorMessage}`);
     } finally {
       setIsInitialLoad(false);
+      setDataVersion(v => v + 1);
     }
   }, [session]);
 
@@ -161,7 +163,7 @@ export function Dashboard() {
             <TabsTrigger value="personal">Personal Finances</TabsTrigger>
             <TabsTrigger value="room">Room Finances</TabsTrigger>
           </TabsList>
-          <TabsContent value="overview" className="space-y-4">
+          <TabsContent value="overview" className="space-y-4" key={`overview-${dataVersion}`}>
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               <Card>
                 <CardHeader>
@@ -213,13 +215,13 @@ export function Dashboard() {
               </Card>
             </div>
           </TabsContent>
-          <TabsContent value="personal" className="space-y-4">
+          <TabsContent value="personal" className="space-y-4" key={`personal-${dataVersion}`}>
             <div className="grid gap-8 md:grid-cols-2">
               {isInitialLoad ? <Skeleton className="h-64" /> : <ExpenseList expenses={personalExpenses} title="My Personal Expenses" currentUserId={session.user.id} onDataChange={fetchData} />}
               {isInitialLoad ? <Skeleton className="h-64" /> : <DebtList debts={myDebts} title="My Debts (What I Owe)" currentUserId={session.user.id} perspective="borrower" onDataChange={fetchData} />}
             </div>
           </TabsContent>
-          <TabsContent value="room" className="space-y-4">
+          <TabsContent value="room" className="space-y-4" key={`room-${dataVersion}`}>
             {isInitialLoad ? <Skeleton className="h-80" /> : <RoomBalanceSummary profiles={allProfiles} roomExpenses={roomExpenses} interMemberDebts={interMemberDebts} />}
             <div className="grid gap-8 md:grid-cols-2">
               {isInitialLoad ? <Skeleton className="h-64" /> : <ExpenseList expenses={roomExpenses} title="Shared Room Expenses" currentUserId={session.user.id} onDataChange={fetchData} />}
