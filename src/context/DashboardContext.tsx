@@ -65,10 +65,9 @@ export const DashboardProvider: FC<{ children: ReactNode }> = ({ children }) => 
 
   useEffect(() => {
     if (session) {
-      setLoading(true);
-      fetchData().finally(() => setLoading(false));
-    } else if (!session) {
-      setLoading(false);
+      fetchData().finally(() => {
+        setLoading(false);
+      });
     }
   }, [session, fetchData]);
 
