@@ -31,7 +31,6 @@ export function Dashboard() {
     const userId = session.user.id;
 
     try {
-      // Fetch expenses: all 'room' type OR 'personal' type belonging to the current user
       const { data: expensesData, error: expensesError } = await supabase
         .from('expenses')
         .select('*, profiles(username)')
@@ -40,13 +39,11 @@ export function Dashboard() {
       if (expensesError) throw expensesError;
       setExpenses(expensesData || []);
 
-      // Fetch all profiles (policy is public)
       const { data: profilesData, error: profilesError } = await supabase.from('profiles').select('*');
       if (profilesError) throw profilesError;
       const profiles = profilesData || [];
       setAllProfiles(profiles);
 
-      // Fetch debts where the user is either the borrower or the lender
       const { data: debtsData, error: debtsError } = await supabase
         .from('debts')
         .select('*, lender_profile:profiles!lender_id(username)')
@@ -81,10 +78,12 @@ export function Dashboard() {
   }, [session, loading, router, fetchData]);
 
   useEffect(() => {
-    if (profile && (!profile.total_income || !profile.username)) {
-      setIsSetupModalOpen(true);
+    if (!loading && session) {
+      if (!profile || !profile.username || profile.total_income === null) {
+        setIsSetupModalOpen(true);
+      }
     }
-  }, [profile]);
+  }, [profile, loading, session]);
 
   useEffect(() => {
     if (!session) return;
@@ -99,7 +98,7 @@ export function Dashboard() {
     };
   }, [session, fetchData]);
 
-  if (loading || !session || !profile) {
+  if (loading || !session) {
     return (
       <div className="p-8">
         <Skeleton className="h-8 w-48 mb-8" />
@@ -118,7 +117,7 @@ export function Dashboard() {
   const interMemberDebts = debts.filter(d => d.lender_id);
 
   const totalPersonalSpent = personalExpenses.reduce((sum, e) => sum + e.amount, 0);
-  const remainingPersonalBalance = (profile.total_income ?? 0) - totalPersonalSpent;
+  const remainingPersonalBalance = (profile?.total_income ?? 0) - totalPersonalSpent;
 
   const totalRoomFunds = allProfiles.reduce((sum, p) => sum + (p.room_funds ?? 0), 0);
   const totalRoomSpent = roomExpenses.reduce((sum, e) => sum + e.amount, 0);
@@ -127,7 +126,7 @@ export function Dashboard() {
   return (
     <div className="flex flex-col min-h-screen">
       <header className="flex justify-between items-center p-4 border-b">
-        <h1 className="text-xl font-bold">Welcome, {profile.username || 'User'}!</h1>
+        <h1 className="text-xl font-bold">Welcome, {profile?.username || 'User'}!</h1>
         <div className="flex items-center gap-4">
           <AddExpense onExpenseAdded={fetchData} />
           <AddDebt profiles={allProfiles} onDebtAdded={fetchData} />
@@ -144,7 +143,7 @@ export function Dashboard() {
           </TabsList>
           <TabsContent value="overview" className="space-y-4">
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              <Card><CardHeader><CardTitle>My Total Income</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold">${profile.total_income?.toLocaleString() ?? '0'}</p></CardContent></Card>
+              <Card><CardHeader><CardTitle>My Total Income</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold">${profile?.total_income?.toLocaleString() ?? '0'}</p></CardContent></Card>
               <Card><CardHeader><CardTitle>My Personal Spent</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold text-red-500">${totalPersonalSpent.toLocaleString()}</p></CardContent></Card>
               <Card><CardHeader><CardTitle>My Remaining Balance</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold text-green-500">${remainingPersonalBalance.toLocaleString()}</p></CardContent></Card>
               <Card><CardHeader><CardTitle>Total Room Funds</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold">${totalRoomFunds.toLocaleString()}</p></CardContent></Card>
