@@ -28,22 +28,29 @@ export function Dashboard() {
 
   const fetchData = useCallback(async () => {
     if (!session?.user) return;
+    const userId = session.user.id;
+
     try {
+      // Fetch expenses: all 'room' type OR 'personal' type belonging to the current user
       const { data: expensesData, error: expensesError } = await supabase
         .from('expenses')
         .select('*, profiles(username)')
+        .or(`type.eq.room,and(type.eq.personal,user_id.eq.${userId})`)
         .order('created_at', { ascending: false });
       if (expensesError) throw expensesError;
       setExpenses(expensesData || []);
 
+      // Fetch all profiles (policy is public)
       const { data: profilesData, error: profilesError } = await supabase.from('profiles').select('*');
       if (profilesError) throw profilesError;
       const profiles = profilesData || [];
       setAllProfiles(profiles);
 
+      // Fetch debts where the user is either the borrower or the lender
       const { data: debtsData, error: debtsError } = await supabase
         .from('debts')
-        .select('*, lender_profile:profiles!lender_id(username)');
+        .select('*, lender_profile:profiles!lender_id(username)')
+        .or(`user_id.eq.${userId},lender_id.eq.${userId}`);
       if (debtsError) throw debtsError;
       
       const profilesById = new Map(profiles.map(p => [p.id, p]));
@@ -56,8 +63,9 @@ export function Dashboard() {
       setDebts(debtsWithBorrower);
 
     } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "An unknown error occurred.";
       console.error("An unexpected error occurred during data fetch:", error);
-      toast.error("Failed to load dashboard data. Please try refreshing.");
+      toast.error(`Failed to load dashboard data: ${errorMessage}`);
     } finally {
       setIsInitialLoad(false);
     }
