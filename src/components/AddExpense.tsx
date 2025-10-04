@@ -43,7 +43,11 @@ const expenseSchema = z.object({
 
 type ExpenseFormValues = z.infer<typeof expenseSchema>;
 
-export function AddExpense() {
+interface AddExpenseProps {
+  onDataChange: () => void;
+}
+
+export function AddExpense({ onDataChange }: AddExpenseProps) {
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
 
@@ -71,6 +75,7 @@ export function AddExpense() {
       toast.error("Failed to add expense: " + error.message);
     } else {
       toast.success("Expense added successfully!");
+      onDataChange();
       form.reset();
       setOpen(false);
     }

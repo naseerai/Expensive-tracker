@@ -24,9 +24,10 @@ interface ExpenseListProps {
   expenses: Expense[];
   title: string;
   currentUserId?: string;
+  onDataChange: () => void;
 }
 
-export function ExpenseList({ expenses, title, currentUserId }: ExpenseListProps) {
+export function ExpenseList({ expenses, title, currentUserId, onDataChange }: ExpenseListProps) {
   const handleDelete = async (expenseId: string) => {
     const { error } = await supabase.from("expenses").delete().eq("id", expenseId);
 
@@ -34,6 +35,7 @@ export function ExpenseList({ expenses, title, currentUserId }: ExpenseListProps
       toast.error("Failed to delete expense: " + error.message);
     } else {
       toast.success("Expense deleted successfully!");
+      onDataChange();
     }
   };
 
@@ -65,7 +67,7 @@ export function ExpenseList({ expenses, title, currentUserId }: ExpenseListProps
                   </div>
                   {currentUserId === expense.user_id && (
                     <>
-                      <EditExpense expense={expense} />
+                      <EditExpense expense={expense} onDataChange={onDataChange} />
                       <AlertDialog>
                         <AlertDialogTrigger asChild>
                           <Button variant="ghost" size="icon" className="text-red-500">
