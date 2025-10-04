@@ -78,33 +78,41 @@ export function DebtList({ debts, title, currentUserId, perspective, onDebtsChan
                       {debt.status}
                     </Badge>
                   </div>
+                  
+                  {/* 
+                    Show status change button if:
+                    1. The current user is the lender.
+                    2. The debt is to an external party (no lender_id) and the current user is the borrower.
+                  */}
+                  {(currentUserId === debt.lender_id || (!debt.lender_id && currentUserId === debt.user_id)) && (
+                    <Button variant="outline" size="sm" onClick={() => handleStatusChange(debt)}>
+                      Mark as {debt.status === 'active' ? 'Paid' : 'Active'}
+                    </Button>
+                  )}
+
+                  {/* Borrower can always delete their own debt records */}
                   {currentUserId === debt.user_id && (
-                    <>
-                      <Button variant="outline" size="sm" onClick={() => handleStatusChange(debt)}>
-                        Mark as {debt.status === 'active' ? 'Paid' : 'Active'}
-                      </Button>
-                      <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <Button variant="ghost" size="icon" className="text-red-500">
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                            <AlertDialogDescription>
-                              This action cannot be undone. This will permanently delete this debt record.
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogAction onClick={() => handleDelete(debt.id)}>
-                              Delete
-                            </AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
-                    </>
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button variant="ghost" size="icon" className="text-red-500">
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            This action cannot be undone. This will permanently delete this debt record.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancel</AlertDialogCancel>
+                          <AlertDialogAction onClick={() => handleDelete(debt.id)}>
+                            Delete
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
                   )}
                 </div>
               </li>
