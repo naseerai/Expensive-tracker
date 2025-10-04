@@ -146,11 +146,11 @@ export function AddDebt({ profiles, onDebtAdded }: AddDebtProps) {
                     >
                       <FormItem className="flex items-center space-x-3 space-y-0">
                         <FormControl><RadioGroupItem value="borrowed" /></FormControl>
-                        <FormLabel className="font-normal">I borrowed money</FormLabel>
+                        <FormLabel className="font-normal">I received money (I am the borrower)</FormLabel>
                       </FormItem>
                       <FormItem className="flex items-center space-x-3 space-y-0">
                         <FormControl><RadioGroupItem value="loaned" /></FormControl>
-                        <FormLabel className="font-normal">I loaned out money</FormLabel>
+                        <FormLabel className="font-normal">I gave money (I am the lender)</FormLabel>
                       </FormItem>
                     </RadioGroup>
                   </FormControl>
@@ -182,9 +182,9 @@ export function AddDebt({ profiles, onDebtAdded }: AddDebtProps) {
                       name="lender_type"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Borrowed From</FormLabel>
+                          <FormLabel>Received From (Lender)</FormLabel>
                           <Select onValueChange={field.onChange} defaultValue={field.value}>
-                            <FormControl><SelectTrigger><SelectValue placeholder="Select who you borrowed from" /></SelectTrigger></FormControl>
+                            <FormControl><SelectTrigger><SelectValue placeholder="Select who you received from" /></SelectTrigger></FormControl>
                             <SelectContent>
                               <SelectItem value="member">Room Member</SelectItem>
                               <SelectItem value="other">Other</SelectItem>
@@ -236,7 +236,7 @@ export function AddDebt({ profiles, onDebtAdded }: AddDebtProps) {
                     name="borrower_id"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Loaned To (Borrower)</FormLabel>
+                        <FormLabel>Gave To (Borrower)</FormLabel>
                         <Select onValueChange={field.onChange} defaultValue={field.value}>
                           <FormControl><SelectTrigger><SelectValue placeholder="Select a member" /></SelectTrigger></FormControl>
                           <SelectContent>
