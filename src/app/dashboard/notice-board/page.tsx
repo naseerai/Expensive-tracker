@@ -185,9 +185,10 @@ export default function NoticeBoardPage() {
                       <p className="font-medium">
                         Debt: {(debt as any).borrower?.username || debt.borrower_name || 'Borrower'} owes {(debt as any).lender?.username || debt.lender_name || 'Lender'}
                       </p>
-                      <p className="text-sm text-muted-foreground">
-                        Status: <Badge variant={debt.status === 'paid' ? 'default' : 'secondary'}>{debt.status}</Badge>
-                      </p>
+                      <div className="text-sm text-muted-foreground flex items-center gap-1.5">
+                        <span>Status:</span>
+                        <Badge variant={debt.status === 'paid' ? 'default' : 'secondary'}>{debt.status}</Badge>
+                      </div>
                     </div>
                     <div className="flex items-center gap-2">
                       <Badge variant="outline">${debt.amount.toLocaleString()}</Badge>
