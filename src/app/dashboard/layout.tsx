@@ -9,6 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { InitialSetup } from '@/components/InitialSetup';
 import { AddExpense } from '@/components/AddExpense';
 import { AddDebt } from '@/components/AddDebt';
+import { SplitBill } from '@/components/SplitBill';
 import { DashboardNav } from '@/components/DashboardNav';
 import { ThemeToggle } from '@/components/theme-toggle';
 
@@ -51,6 +52,7 @@ function DashboardLayoutContent({ children }: { children: ReactNode }) {
         <div className="flex flex-wrap items-center gap-2 self-end sm:self-auto">
           <AddExpense key={`add-expense-${pathname}`} onDataChange={fetchData} />
           <AddDebt key={`add-debt-${pathname}`} profiles={allProfiles} onDataChange={fetchData} />
+          <SplitBill profiles={allProfiles} onDataChange={fetchData} />
           <Button onClick={signOut} variant="outline">Sign Out</Button>
           <ThemeToggle />
         </div>

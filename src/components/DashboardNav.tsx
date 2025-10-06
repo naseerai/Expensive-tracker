@@ -8,6 +8,7 @@ const navItems = [
   { href: "/dashboard", label: "Overview" },
   { href: "/dashboard/personal", label: "Personal Finances" },
   { href: "/dashboard/room", label: "Room Finances" },
+  { href: "/dashboard/notice-board", label: "Notice Board" },
 ];
 
 export function DashboardNav() {

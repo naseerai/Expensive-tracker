@@ -26,6 +26,7 @@ export interface Debt {
   amount: number;
   status: 'active' | 'paid';
   created_at: string;
+  source_expense_id?: string | null;
   lender_profile?: { username: string | null }; // For debts from room members
   borrower_profile?: { username: string | null }; // For debts owed to you
 }
