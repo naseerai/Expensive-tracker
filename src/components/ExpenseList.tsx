@@ -74,7 +74,7 @@ export function ExpenseList({ expenses, title, currentUserId, onDataChange }: Ex
                 </div>
                 <div className="flex items-center gap-2">
                   <div className="text-right">
-                    <p className="font-bold">${expense.amount.toLocaleString()}</p>
+                    <p className="font-bold">₹{expense.amount.toLocaleString()}</p>
                     <Badge variant={expense.type === 'room' ? 'destructive' : 'secondary'}>
                       {expense.type}
                     </Badge>

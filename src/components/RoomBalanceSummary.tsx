@@ -90,16 +90,16 @@ export function RoomBalanceSummary({ profiles, roomExpenses, interMemberDebts }:
                   <TableRow key={member.username}>
                     <TableCell className="font-medium">{member.username}</TableCell>
                     <TableCell className="text-right">
-                      ${member.contribution.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      ₹{member.contribution.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </TableCell>
                     <TableCell className="text-right">
-                      ${member.spent.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      ₹{member.spent.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </TableCell>
                     <TableCell className="text-right text-red-600">
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <span className="cursor-help">
-                            -${member.loanedToMembers.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            -₹{member.loanedToMembers.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                           </span>
                         </TooltipTrigger>
                         <TooltipContent>
@@ -107,7 +107,7 @@ export function RoomBalanceSummary({ profiles, roomExpenses, interMemberDebts }:
                             <ul className="text-sm space-y-1">
                               {member.loansMade.map(debt => (
                                 <li key={debt.id}>
-                                  Loaned ${debt.amount.toFixed(2)} to {profilesById.get(debt.user_id!)?.username || 'Unknown'}
+                                  Loaned ₹{debt.amount.toFixed(2)} to {profilesById.get(debt.user_id!)?.username || 'Unknown'}
                                 </li>
                               ))}
                             </ul>
@@ -121,7 +121,7 @@ export function RoomBalanceSummary({ profiles, roomExpenses, interMemberDebts }:
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <span className="cursor-help">
-                            +${member.borrowedFromMembers.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            +₹{member.borrowedFromMembers.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                           </span>
                         </TooltipTrigger>
                         <TooltipContent>
@@ -129,7 +129,7 @@ export function RoomBalanceSummary({ profiles, roomExpenses, interMemberDebts }:
                             <ul className="text-sm space-y-1">
                               {member.loansReceived.map(debt => (
                                 <li key={debt.id}>
-                                  Borrowed ${debt.amount.toFixed(2)} from {profilesById.get(debt.lender_id!)?.username || 'Unknown'}
+                                  Borrowed ₹{debt.amount.toFixed(2)} from {profilesById.get(debt.lender_id!)?.username || 'Unknown'}
                                 </li>
                               ))}
                             </ul>
@@ -144,7 +144,7 @@ export function RoomBalanceSummary({ profiles, roomExpenses, interMemberDebts }:
                         member.overallBalance >= 0 ? "text-green-600" : "text-red-600"
                       }`}
                     >
-                      ${member.overallBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      ₹{member.overallBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </TableCell>
                   </TableRow>
                 ))}

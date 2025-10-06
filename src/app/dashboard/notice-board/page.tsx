@@ -172,7 +172,7 @@ export default function NoticeBoardPage() {
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Badge variant="outline">${expense.amount.toLocaleString()}</Badge>
+                      <Badge variant="outline">₹{expense.amount.toLocaleString()}</Badge>
                       <Button size="sm" variant="outline" onClick={() => handleUnmark('expense', expense.id)}>
                         <Flag className="mr-2 h-4 w-4" /> Unmark
                       </Button>
@@ -191,7 +191,7 @@ export default function NoticeBoardPage() {
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Badge variant="outline">${debt.amount.toLocaleString()}</Badge>
+                      <Badge variant="outline">₹{debt.amount.toLocaleString()}</Badge>
                       <Button size="sm" variant="outline" onClick={() => handleUnmark('debt', debt.id)}>
                         <Flag className="mr-2 h-4 w-4" /> Unmark
                       </Button>
@@ -213,7 +213,7 @@ export default function NoticeBoardPage() {
                 <CardHeader>
                   <CardTitle>{expense.description}</CardTitle>
                   <CardDescription>
-                    Total: ${expense.amount.toLocaleString()} | Paid by {expense.payer?.username || 'Unknown'}
+                    Total: ₹{expense.amount.toLocaleString()} | Paid by {expense.payer?.username || 'Unknown'}
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -223,7 +223,7 @@ export default function NoticeBoardPage() {
                       <li key={debt.id} className="flex justify-between items-center">
                         <span>{debt.borrower?.username || 'Unknown'}</span>
                         <div className="flex items-center gap-2">
-                          <Badge variant="secondary">${debt.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</Badge>
+                          <Badge variant="secondary">₹{debt.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</Badge>
                           {session?.user.id === debt.lender_id && (
                             <Button size="sm" variant="outline" onClick={() => handleMarkAsPaid(debt.id)}>
                               Mark Paid
@@ -254,7 +254,7 @@ export default function NoticeBoardPage() {
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Badge variant="secondary">${debt.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</Badge>
+                      <Badge variant="secondary">₹{debt.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</Badge>
                       {session?.user.id === debt.lender_id && (
                         <Button size="sm" variant="outline" onClick={() => handleMarkAsPaid(debt.id)}>
                           Mark Paid

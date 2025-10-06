@@ -87,7 +87,7 @@ export function DebtList({ debts, title, currentUserId, perspective, onDataChang
                 </div>
                 <div className="flex items-center gap-2">
                   <div className="text-right">
-                    <p className="font-bold">${debt.amount.toLocaleString()}</p>
+                    <p className="font-bold">₹{debt.amount.toLocaleString()}</p>
                     <Badge variant={debt.status === 'paid' ? 'default' : 'secondary'}>
                       {debt.status}
                     </Badge>

@@ -62,35 +62,35 @@ export default function OverviewPage() {
             <CardTitle>My Available Funds</CardTitle>
             <CardDescription>Your base income plus money you've borrowed.</CardDescription>
           </CardHeader>
-          <CardContent><p className="text-2xl font-bold">${availableFunds.toLocaleString()}</p></CardContent>
+          <CardContent><p className="text-2xl font-bold">₹{availableFunds.toLocaleString()}</p></CardContent>
         </Card>
         <Card>
           <CardHeader>
             <CardTitle>My Total Outflows</CardTitle>
             <CardDescription>Your personal expenses plus money you've loaned out.</CardDescription>
           </CardHeader>
-          <CardContent><p className="text-2xl font-bold text-red-500">${totalOutflows.toLocaleString()}</p></CardContent>
+          <CardContent><p className="text-2xl font-bold text-red-500">₹{totalOutflows.toLocaleString()}</p></CardContent>
         </Card>
         <Card>
           <CardHeader>
             <CardTitle>My Remaining Balance</CardTitle>
             <CardDescription>Available funds minus total outflows.</CardDescription>
           </CardHeader>
-          <CardContent><p className="text-2xl font-bold text-green-500">${remainingPersonalBalance.toLocaleString()}</p></CardContent>
+          <CardContent><p className="text-2xl font-bold text-green-500">₹{remainingPersonalBalance.toLocaleString()}</p></CardContent>
         </Card>
         <Card>
           <CardHeader>
             <CardTitle>Total Room Funds</CardTitle>
             <CardDescription>Total funds contributed by all members.</CardDescription>
           </CardHeader>
-          <CardContent><p className="text-2xl font-bold">${totalRoomFunds.toLocaleString()}</p></CardContent>
+          <CardContent><p className="text-2xl font-bold">₹{totalRoomFunds.toLocaleString()}</p></CardContent>
         </Card>
         <Card>
           <CardHeader>
             <CardTitle>Total Room Spent</CardTitle>
             <CardDescription>Total spent from room funds.</CardDescription>
           </CardHeader>
-          <CardContent><p className="text-2xl font-bold text-red-500">${totalRoomSpent.toLocaleString()}</p></CardContent>
+          <CardContent><p className="text-2xl font-bold text-red-500">₹{totalRoomSpent.toLocaleString()}</p></CardContent>
         </Card>
         <Card>
           <CardHeader>
@@ -101,7 +101,7 @@ export default function OverviewPage() {
           </CardHeader>
           <CardContent>
             <p className={`text-2xl font-bold ${myOverallRoomBalance >= 0 ? 'text-green-500' : 'text-red-600'}`}>
-              ${Math.abs(myOverallRoomBalance).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              ₹{Math.abs(myOverallRoomBalance).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </p>
           </CardContent>
         </Card>
