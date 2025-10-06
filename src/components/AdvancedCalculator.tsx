@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Calculator as CalculatorIcon, Backspace } from "lucide-react";
+import { Calculator as CalculatorIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -93,7 +93,7 @@ export function AdvancedCalculator() {
     setCurrentOperand((prev) => (parseFloat(prev) / 100).toString());
   };
 
-  const renderButton = (value: string | React.ReactNode, onClick: () => void, className = "") => (
+  const renderButton = (value: string, onClick: () => void, className = "") => (
     <Button
       variant="outline"
       className={`text-2xl h-16 ${className}`}
@@ -129,7 +129,7 @@ export function AdvancedCalculator() {
           </div>
           <div className="grid grid-cols-4 gap-2">
             {renderButton("AC", clear, "bg-muted")}
-            {renderButton(<Backspace className="h-6 w-6" />, deleteDigit, "bg-muted")}
+            {renderButton("DEL", deleteDigit, "bg-muted")}
             {renderButton("%", percentage, "bg-muted")}
             {renderButton("÷", () => chooseOperation("÷"), "bg-primary text-primary-foreground")}
 
