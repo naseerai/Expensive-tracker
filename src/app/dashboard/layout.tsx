@@ -12,6 +12,8 @@ import { AddDebt } from '@/components/AddDebt';
 import { SplitBill } from '@/components/SplitBill';
 import { DashboardNav } from '@/components/DashboardNav';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { RefreshCw } from 'lucide-react';
+import { toast } from 'sonner';
 
 function DashboardLayoutContent({ children }: { children: ReactNode }) {
   const { profile, loading: authLoading, signOut, session } = useAuth();
@@ -33,6 +35,12 @@ function DashboardLayoutContent({ children }: { children: ReactNode }) {
       }
     }
   }, [profile, authLoading, session]);
+
+  const handleRefresh = async () => {
+    toast.info("Refreshing data...");
+    await fetchData();
+    toast.success("Data refreshed!");
+  };
 
   if (authLoading || !session) {
     return (
@@ -64,6 +72,15 @@ function DashboardLayoutContent({ children }: { children: ReactNode }) {
           {children}
         </div>
       </main>
+      <Button
+        onClick={handleRefresh}
+        variant="secondary"
+        size="icon"
+        className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-lg z-50"
+      >
+        <RefreshCw className="h-6 w-6" />
+        <span className="sr-only">Refresh Data</span>
+      </Button>
     </div>
   );
 }

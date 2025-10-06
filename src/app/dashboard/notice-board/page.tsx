@@ -9,7 +9,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
-import { Debt } from '@/types';
+import { Debt, Expense } from '@/types';
+import { Flag } from 'lucide-react';
 
 interface SplitBillDebt extends Debt {
   borrower: { username: string | null } | null;
@@ -31,6 +32,8 @@ export default function NoticeBoardPage() {
   const { loading: dashboardLoading, fetchData } = useDashboard();
   const [splits, setSplits] = useState<Record<string, SplitBillGroup>>({});
   const [individualDebts, setIndividualDebts] = useState<Debt[]>([]);
+  const [markedExpenses, setMarkedExpenses] = useState<Expense[]>([]);
+  const [markedDebts, setMarkedDebts] = useState<Debt[]>([]);
   const [loading, setLoading] = useState(true);
 
   const fetchNoticeBoardData = useCallback(async () => {
@@ -64,6 +67,29 @@ export default function NoticeBoardPage() {
       setSplits(groupedSplits);
       setIndividualDebts(otherDebts);
     }
+
+    const { data: markedExpensesData, error: markedExpensesError } = await supabase
+      .from('expenses')
+      .select('*, profiles(username)')
+      .eq('is_marked', true);
+
+    if (markedExpensesError) {
+      toast.error("Failed to fetch marked expenses: " + markedExpensesError.message);
+    } else {
+      setMarkedExpenses(markedExpensesData || []);
+    }
+
+    const { data: markedDebtsData, error: markedDebtsError } = await supabase
+      .from('debts')
+      .select('*, borrower:profiles!user_id(username), lender:profiles!lender_id(username)')
+      .eq('is_marked', true);
+
+    if (markedDebtsError) {
+      toast.error("Failed to fetch marked debts: " + markedDebtsError.message);
+    } else {
+      setMarkedDebts(markedDebtsData || []);
+    }
+
     setLoading(false);
   }, []);
 
@@ -83,12 +109,29 @@ export default function NoticeBoardPage() {
       toast.error("Failed to update status: " + error.message);
     } else {
       toast.success("Debt marked as paid!");
-      fetchData(); // Refetch all dashboard data for consistency
-      fetchNoticeBoardData(); // Refetch local notice board data
+      fetchData();
+      fetchNoticeBoardData();
+    }
+  };
+
+  const handleUnmark = async (type: 'expense' | 'debt', id: string) => {
+    const table = type === 'expense' ? 'expenses' : 'debts';
+    const { error } = await supabase
+      .from(table)
+      .update({ is_marked: false })
+      .eq('id', id);
+
+    if (error) {
+      toast.error("Failed to unmark item: " + error.message);
+    } else {
+      toast.success("Item unmarked.");
+      fetchData();
+      fetchNoticeBoardData();
     }
   };
 
   const splitArray = useMemo(() => Object.values(splits), [splits]);
+  const hasContent = splitArray.length > 0 || individualDebts.length > 0 || markedExpenses.length > 0 || markedDebts.length > 0;
 
   if (loading || dashboardLoading) {
     return (
@@ -103,17 +146,63 @@ export default function NoticeBoardPage() {
     );
   }
 
-  if (splitArray.length === 0 && individualDebts.length === 0) {
+  if (!hasContent) {
     return (
       <div className="text-center py-12">
         <h3 className="text-lg font-medium">All Clear!</h3>
-        <p className="text-muted-foreground">There are no outstanding debts.</p>
+        <p className="text-muted-foreground">There are no outstanding debts or marked items.</p>
       </div>
     );
   }
 
   return (
     <div className="space-y-8">
+      {(markedExpenses.length > 0 || markedDebts.length > 0) && (
+        <div>
+          <h2 className="text-2xl font-bold tracking-tight mb-4">Marked for Follow-up</h2>
+          <Card>
+            <CardContent className="pt-6">
+              <ul className="space-y-4 divide-y">
+                {markedExpenses.map(expense => (
+                  <li key={`exp-${expense.id}`} className="flex justify-between items-center pt-4 first:pt-0">
+                    <div>
+                      <p className="font-medium">{expense.description} ({expense.type})</p>
+                      <p className="text-sm text-muted-foreground">
+                        Added by {expense.profiles?.username || 'Unknown'} on {new Date(expense.created_at).toLocaleDateString()}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Badge variant="outline">${expense.amount.toLocaleString()}</Badge>
+                      <Button size="sm" variant="outline" onClick={() => handleUnmark('expense', expense.id)}>
+                        <Flag className="mr-2 h-4 w-4" /> Unmark
+                      </Button>
+                    </div>
+                  </li>
+                ))}
+                {markedDebts.map(debt => (
+                  <li key={`debt-${debt.id}`} className="flex justify-between items-center pt-4 first:pt-0">
+                    <div>
+                      <p className="font-medium">
+                        Debt: {(debt as any).borrower?.username || debt.borrower_name || 'Borrower'} owes {(debt as any).lender?.username || debt.lender_name || 'Lender'}
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        Status: <Badge variant={debt.status === 'paid' ? 'default' : 'secondary'}>{debt.status}</Badge>
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Badge variant="outline">${debt.amount.toLocaleString()}</Badge>
+                      <Button size="sm" variant="outline" onClick={() => handleUnmark('debt', debt.id)}>
+                        <Flag className="mr-2 h-4 w-4" /> Unmark
+                      </Button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
       {splitArray.length > 0 && (
         <div>
           <h2 className="text-2xl font-bold tracking-tight mb-4">Outstanding Split Bills</h2>

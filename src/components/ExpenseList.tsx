@@ -1,7 +1,7 @@
 "use client";
 
 import { toast } from "sonner";
-import { Trash2 } from "lucide-react";
+import { Trash2, Flag } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -39,6 +39,20 @@ export function ExpenseList({ expenses, title, currentUserId, onDataChange }: Ex
     }
   };
 
+  const handleMark = async (expense: Expense) => {
+    const { error } = await supabase
+      .from("expenses")
+      .update({ is_marked: !expense.is_marked })
+      .eq("id", expense.id);
+
+    if (error) {
+      toast.error("Failed to update mark: " + error.message);
+    } else {
+      toast.success(`Expense ${!expense.is_marked ? 'marked' : 'unmarked'} for follow-up.`);
+      onDataChange();
+    }
+  };
+
   return (
     <Card>
       <CardHeader>
@@ -67,6 +81,14 @@ export function ExpenseList({ expenses, title, currentUserId, onDataChange }: Ex
                   </div>
                   {currentUserId === expense.user_id && (
                     <>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleMark(expense)}
+                        className={expense.is_marked ? "text-blue-500 hover:text-blue-600" : ""}
+                      >
+                        <Flag className="h-4 w-4" />
+                      </Button>
                       <EditExpense expense={expense} onDataChange={onDataChange} />
                       <AlertDialog>
                         <AlertDialogTrigger asChild>

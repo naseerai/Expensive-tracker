@@ -15,6 +15,7 @@ export interface Expense {
   type: 'personal' | 'room';
   created_at: string;
   profiles?: { username: string | null }; // Optional profile for joined queries
+  is_marked: boolean;
 }
 
 export interface Debt {
@@ -29,4 +30,5 @@ export interface Debt {
   source_expense_id?: string | null;
   lender_profile?: { username: string | null }; // For debts from room members
   borrower_profile?: { username: string | null }; // For debts owed to you
+  is_marked: boolean;
 }
