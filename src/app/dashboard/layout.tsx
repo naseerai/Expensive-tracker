@@ -12,8 +12,8 @@ import { AddDebt } from '@/components/AddDebt';
 import { SplitBill } from '@/components/SplitBill';
 import { DashboardNav } from '@/components/DashboardNav';
 import { ThemeToggle } from '@/components/theme-toggle';
-import { RefreshCw } from 'lucide-react';
-import { toast } from 'sonner';
+import { RefreshCw, Calculator as CalculatorIcon } from 'lucide-react';
+import { AdvancedCalculator } from '@/components/AdvancedCalculator';
 
 function DashboardLayoutContent({ children }: { children: ReactNode }) {
   const { profile, loading: authLoading, signOut, session } = useAuth();
@@ -36,10 +36,8 @@ function DashboardLayoutContent({ children }: { children: ReactNode }) {
     }
   }, [profile, authLoading, session]);
 
-  const handleRefresh = async () => {
-    toast.info("Refreshing data...");
-    await fetchData();
-    toast.success("Data refreshed!");
+  const handleRefresh = () => {
+    window.location.reload();
   };
 
   if (authLoading || !session) {
@@ -61,6 +59,7 @@ function DashboardLayoutContent({ children }: { children: ReactNode }) {
           <AddExpense key={`add-expense-${pathname}`} onDataChange={fetchData} />
           <AddDebt key={`add-debt-${pathname}`} profiles={allProfiles} onDataChange={fetchData} />
           <SplitBill profiles={allProfiles} onDataChange={fetchData} />
+          <AdvancedCalculator />
           <Button onClick={signOut} variant="outline">Sign Out</Button>
           <ThemeToggle />
         </div>
@@ -79,7 +78,7 @@ function DashboardLayoutContent({ children }: { children: ReactNode }) {
         className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-lg z-50"
       >
         <RefreshCw className="h-6 w-6" />
-        <span className="sr-only">Refresh Data</span>
+        <span className="sr-only">Refresh Application</span>
       </Button>
     </div>
   );
